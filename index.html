@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InkFlow - WeChat Formatter</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg-1:#fff9f5;
+  --bg-2:#f5f0ff;
+  --bg-3:#fff0f5;
+  --panel:#ffffff;
+  --text:#1a1a1a;
+  --text2:#666666;
+  --text3:#999999;
+  --accent:#ec4899;
+  --accent-light:#fce7f3;
+  --border:rgba(0,0,0,0.06);
+  --shadow:0 8px 32px rgba(0,0,0,0.06);
+  --shadow-sm:0 2px 12px rgba(0,0,0,0.04);
+  --radius:18px;
+  --radius-sm:12px
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;background:linear-gradient(135deg,var(--bg-1) 0%,var(--bg-2) 50%,var(--bg-3) 100%);color:var(--text);font-size:14px;min-height:100vh;overflow-x:hidden}
+.bg-shapes{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.bg-shape{position:absolute;border-radius:50%;filter:blur(60px);opacity:.5;animation:float 20s ease-in-out infinite}
+.bg-shape-1{width:420px;height:420px;background:radial-gradient(circle,rgba(255,182,193,.45),transparent 70%);top:-120px;left:-120px;animation-delay:0s}
+.bg-shape-2{width:320px;height:320px;background:radial-gradient(circle,rgba(173,216,230,.45),transparent 70%);top:25%;right:-80px;animation-delay:-7s}
+.bg-shape-3{width:380px;height:380px;background:radial-gradient(circle,rgba(255,218,185,.45),transparent 70%);bottom:-80px;left:35%;animation-delay:-14s}
+@keyframes float{0%,100%{transform:translate(0,0)}33%{transform:translate(30px,-30px)}66%{transform:translate(-20px,20px)}}
+.top-nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:16px 32px;background:rgba(255,255,255,.72);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#ec4899 0%,#f97316 55%,#fbbf24 100%);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 18px rgba(236,72,153,.28);transition:transform .2s}
+.logo:hover{transform:rotate(-6deg) scale(1.05)}
+.logo svg{width:25px;height:25px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.brand-text{display:flex;flex-direction:column}
+.brand-name{font-size:19px;font-weight:800;color:var(--text);letter-spacing:.5px}
+.brand-sub{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1.5px}
+.nav-links{display:flex;align-items:center;gap:8px}
+.nav-link{padding:8px 16px;border-radius:20px;color:var(--text2);text-decoration:none;font-size:14px;transition:all .2s;font-weight:500}
+.nav-link:hover,.nav-link.active{background:rgba(236,72,153,.08);color:var(--accent)}
+.container{position:relative;z-index:1;max-width:1440px;margin:0 auto;padding:32px}
+.hero-card{background:var(--panel);border-radius:var(--radius);padding:36px;box-shadow:var(--shadow);margin-bottom:24px;border:1px solid var(--border)}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;background:var(--accent-light);color:var(--accent);border-radius:20px;font-size:12px;font-weight:700;margin-bottom:18px}
+.hero-badge svg{width:14px;height:14px}
+.hero-title{font-size:34px;font-weight:800;margin-bottom:10px;background:linear-gradient(90deg,#1a1a1a,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.2}
+.hero-subtitle{font-size:15px;color:var(--text2);margin-bottom:28px;max-width:640px}
+.style-section{margin-bottom:22px}
+.section-label{font-size:13px;font-weight:700;color:var(--text2);margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+.section-label span{font-weight:400;color:var(--text3);font-size:12px}
+.style-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.style-card{padding:22px;border-radius:var(--radius-sm);border:2px solid var(--border);background:#fff;cursor:pointer;transition:all .2s;display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden}
+.style-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:transparent;transition:.2s}
+.style-card:hover{border-color:rgba(236,72,153,.3);transform:translateY(-3px);box-shadow:var(--shadow-sm)}
+.style-card.active{border-color:var(--accent);background:linear-gradient(135deg,#fff,#fff5f8);box-shadow:0 6px 24px rgba(236,72,153,.14)}
+.style-card.active::before{background:linear-gradient(90deg,#ec4899,#f97316)}
+.style-card .emoji{font-size:30px;line-height:1}
+.style-card .name{font-size:17px;font-weight:800;color:var(--text)}
+.style-card .desc{font-size:13px;color:var(--text2);line-height:1.55}
+.controls-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:24px;padding-top:24px;border-top:1px solid var(--border)}
+.control-group{display:flex;align-items:center;gap:8px}
+.control-label{font-size:13px;color:var(--text2);white-space:nowrap;font-weight:500}
+.control-select{padding:9px 13px;border:1px solid var(--border);border-radius:10px;background:#fff;font-size:13px;color:var(--text);cursor:pointer;outline:none;transition:.2s;min-width:120px}
+.control-select:hover,.control-select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(236,72,153,.08)}
+.btn-primary{margin-left:auto;padding:11px 24px;background:linear-gradient(135deg,#ec4899,#f97316);color:#fff;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:8px;box-shadow:0 4px 18px rgba(236,72,153,.28);transition:all .2s}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 7px 24px rgba(236,72,153,.38)}
+.btn-primary svg{width:16px;height:16px}
+.editor-area{display:grid;grid-template-columns:1fr 1fr;gap:24px;min-height:640px}
+.panel-card{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--border);overflow:hidden;display:flex;flex-direction:column}
+.panel-header{padding:16px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:rgba(250,250,250,.6)}
+.panel-title{font-size:15px;font-weight:700;color:var(--text)}
+.panel-title span{color:var(--text3);font-weight:400;margin-left:8px;font-size:13px}
+.panel-actions{display:flex;gap:8px}
+.panel-btn{padding:7px 13px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:12px;color:var(--text2);cursor:pointer;transition:.2s;font-weight:500}
+.panel-btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(236,72,153,.04)}
+.panel-btn-accent{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border:none;font-weight:600}
+.panel-btn-accent:hover{background:linear-gradient(135deg,#5a6fd6,#6a3f96);color:#fff;transform:translateY(-1px);box-shadow:0 4px 12px rgba(102,126,234,.35)}
+.panel-btn-hero{background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;border:none;font-weight:600;box-shadow:0 4px 14px rgba(236,72,153,.35)}
+.panel-btn-hero:hover{background:linear-gradient(135deg,#db2777,#7c3aed);color:#fff;transform:translateY(-1px);box-shadow:0 6px 18px rgba(236,72,153,.45)}
+.textarea-wrap{flex:1;position:relative;overflow:hidden}
+#md-input{width:100%;height:100%;border:none;outline:none;padding:22px;font-family:'SF Mono',Menlo,Consolas,monospace;font-size:14px;line-height:1.85;resize:none;background:#fafbfc;color:var(--text)}
+#md-input::placeholder{color:#bbb}
+.img-bar{padding:14px 22px;border-top:1px solid var(--border);display:flex;align-items:center;gap:12px;background:#fff}
+.img-label{font-size:13px;color:var(--text2);white-space:nowrap;font-weight:500}
+.img-upload-btn{padding:7px 15px;border:1px dashed var(--accent);border-radius:10px;color:var(--accent);font-size:13px;cursor:pointer;background:rgba(236,72,153,.04);transition:.2s;font-weight:500}
+.img-upload-btn:hover{background:rgba(236,72,153,.09)}
+#img-thumbs{display:flex;gap:8px;overflow-x:auto;flex:1}
+.thumb{position:relative;flex-shrink:0;width:46px;height:46px;border-radius:10px;overflow:hidden;border:1px solid var(--border);cursor:pointer;transition:.2s}
+.thumb:hover{border-color:var(--accent);transform:scale(1.05)}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb .del{position:absolute;top:0;right:0;background:rgba(0,0,0,.55);color:#fff;font-size:10px;width:15px;height:15px;display:flex;align-items:center;justify-content:center;border-radius:0 0 0 5px;cursor:pointer;opacity:0;transition:.2s}
+.thumb:hover .del{opacity:1}
+.preview-scroll{flex:1;overflow-y:auto;padding:28px;background:linear-gradient(180deg,#f8f9fa,#fff)}
+#preview-content{width:100%;max-width:420px;margin:0 auto;background:#fff;border-radius:14px;box-shadow:0 6px 32px rgba(0,0,0,.1);overflow:hidden;min-height:540px}
+#drag-overlay{position:fixed;inset:0;background:rgba(236,72,153,.09);border:3px dashed var(--accent);display:none;align-items:center;justify-content:center;z-index:9999;pointer-events:none;font-size:24px;color:var(--accent);font-weight:700;flex-direction:column;gap:12px}
+#drag-overlay.active{display:flex}
+#drag-overlay svg{width:48px;height:48px;stroke:var(--accent);stroke-width:1.5;fill:none}
+#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.82);color:#fff;padding:13px 26px;border-radius:12px;font-size:14px;z-index:9999;opacity:0;transition:.3s;pointer-events:none;font-weight:500}
+#toast.show{opacity:1}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:#ddd;border-radius:3px}
+::-webkit-scrollbar-track{background:transparent}
+@media (max-width:980px){
+  .editor-area{grid-template-columns:1fr}
+  .style-grid{grid-template-columns:1fr}
+  .top-nav{padding:12px 18px}
+  .container{padding:16px}
+  .hero-card{padding:24px}
+  .hero-title{font-size:26px}
+  .controls-row{gap:12px}
+  .btn-primary{width:100%;margin-left:0;margin-top:8px}
+}
+</style>
+</head>
+<body>
+<div class="bg-shapes">
+  <div class="bg-shape bg-shape-1"></div>
+  <div class="bg-shape bg-shape-2"></div>
+  <div class="bg-shape bg-shape-3"></div>
+</div>
+<nav class="top-nav">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 24 24">
+        <path d="M7 21c-1.2-1.8-2-4-2-6.5 0-2.5.8-4.7 2-6.5"/>
+        <path d="M7 21l5-13 5 13"/>
+        <path d="M17 21c1.2-1.8 2-4 2-6.5 0-2.5-.8-4.7-2-6.5"/>
+        <circle cx="12" cy="8" r="1.5"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <div class="brand-name">InkFlow</div>
+      <div class="brand-sub">WeChat Formatter</div>
+    </div>
+  </div>
+  <div class="nav-links">
+    <a href="#" class="nav-link active">编辑器</a>
+    <a href="#" class="nav-link">历史</a>
+    <a href="#" class="nav-link">设置</a>
+  </div>
+</nav>
+<div class="container">
+  <div class="hero-card">
+    <div class="hero-badge">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <rect x="9" y="9" width="13" height="13" rx="2"/>
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+      </svg>
+      复制富文本，不复制源码
+    </div>
+    <h1 class="hero-title">公众号一键排版器</h1>
+    <p class="hero-subtitle">输入 Markdown，选择风格和颜色，点击复制，再打开微信公众号后台粘贴。</p>
+    <div class="style-section">
+      <div class="section-label">先选风格 <span>风格决定标题层级、引用、强调等结构</span></div>
+      <div class="style-grid" id="style-grid">
+        <div class="style-card active" data-style="event">
+          <div class="emoji">🎉</div>
+          <div class="name">活动发布风</div>
+          <div class="desc">大数字标题、emoji 人物卡、文字链路图，适合活动推广和课程招募</div>
+        </div>
+        <div class="style-card" data-style="knowledge">
+          <div class="emoji">🧠</div>
+          <div class="name">知识科普风</div>
+          <div class="desc">01编号大字标题、引用块、分割线，适合保险科普和深度测评</div>
+        </div>
+        <div class="style-card" data-style="opinion">
+          <div class="emoji">💬</div>
+          <div class="name">观点分享风</div>
+          <div class="desc">短段落、高频加粗、「」概念标注，适合观点文章和个人分享</div>
+        </div>
+      </div>
+    </div>
+    <div class="controls-row">
+      <div class="control-group">
+        <span class="control-label">主色</span>
+        <select id="theme-select" class="control-select"></select>
+      </div>
+      <div class="control-group">
+        <span class="control-label">版式</span>
+        <select id="layout-select" class="control-select"></select>
+      </div>
+      <div class="control-group">
+        <span class="control-label">图片</span>
+        <select id="img-style" class="control-select">
+          <option value="default">默认</option>
+          <option value="rounded">圆角</option>
+          <option value="shadow">阴影</option>
+          <option value="border">描边</option>
+        </select>
+      </div>
+      <button id="copy-btn" class="btn-primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <rect x="9" y="9" width="13" height="13" rx="2"/>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </svg>
+        一键复制到公众号
+      </button>
+    </div>
+  </div>
+  <div class="editor-area">
+    <div class="panel-card">
+      <div class="panel-header">
+        <span class="panel-title">文章输入 <span>支持 Markdown / 普通文本</span></span>
+        <div class="panel-actions">
+          <button class="panel-btn panel-btn-hero" id="preview-btn">🎨 一键排版预览</button>
+          <button class="panel-btn panel-btn-accent" id="auto-enhance-btn">✨ 智能美化</button>
+          <button class="panel-btn" id="sample-btn">填入示例</button>
+          <button class="panel-btn" id="clear-btn">清空</button>
+          <button class="panel-btn" id="export-btn">导出HTML</button>
+        </div>
+      </div>
+      <div class="textarea-wrap">
+        <textarea id="md-input" placeholder="在此输入 Markdown...
+# 标题  ## 副标题  ### 小标题
+**加粗** *斜体* ~~删除~~ `代码`
+> 引用  > [!TIP] 提示框
+- 列表  1. 有序列表
+![图片](链接)  [链接](地址)
+| 表头 | 表头 |
+|------|------|
+| 内容 | 内容 |
+--- 分割线
+
+也可以直接粘贴普通文本"></textarea>
+      </div>
+      <div class="img-bar">
+        <span class="img-label">图片</span>
+        <label class="img-upload-btn">+ 上传图片<input type="file" id="img-file" accept="image/*" multiple style="display:none"></label>
+        <div id="img-thumbs"><span style="font-size:12px;color:#bbb;line-height:46px">上传后点击缩略图插入到光标位置，也可拖拽图片到编辑器</span></div>
+      </div>
+    </div>
+    <div class="panel-card">
+      <div class="panel-header">
+        <span class="panel-title">公众号预览 <span id="char-count">0 字</span></span>
+      </div>
+      <div class="preview-scroll">
+        <div id="preview-content"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="drag-overlay">
+  <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+  松开鼠标插入图片
+</div>
+<div id="toast"></div>
+<script>
+// ===== 数据（由构建脚本从现有主题系统生成）=====
+const THEMES=[{"id":"coral-warm","name":"珊瑚暖意","desc":"暖色块标题，圆角引用","colors":{"accent":"#FA8B73","accentLight":"#f0d8d0","text":"#333","textSecondary":"#555","quoteBg":"#FFF8F6","tableBorder":"#f0d8d0","tableThBg":"#FA8B73"},"section":"margin:0;padding:12px 10px;font-family:Optima,'Microsoft YaHei',PingFang SC,serif;font-size:16px;color:#333;line-height:1.8;word-break:break-word","p":"margin:0;padding:8px 0;color:#333;font-size:16px;line-height:1.8","h1":"margin:28px 0 14px;padding:0;display:flex;justify-content:center;border-top:2px solid #FA8B73;border-bottom:none","h1Content":"font-size:22px;color:#fff;background:#FA8B73;padding:4px 12px 6px;border-radius:0 0 12px 12px;font-weight:normal","h2":"margin:24px 0 12px;padding:0;display:flex;justify-content:flex-start","h2Content":"font-size:20px;color:#fff;background:#FA8B73;padding:6px 14px;font-weight:bold","h3":"margin:22px 0 10px;padding:0","h3Content":"font-size:18px;color:#333;font-weight:bold","blockquote":"margin:18px 0;padding:14px 18px;background:#FFF8F6;border-left:4px solid #FA8B73;color:#555;border-radius:0 8px 8px 0","strong":"font-weight:bold;color:#C45C3E","u":"text-decoration:underline;text-underline-offset:3px;color:#FA8B73","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #f0d8d0;border-radius:8px;overflow:hidden","th":"padding:10px 12px;background:#FA8B73;color:#fff;font-weight:bold;text-align:left;border:1px solid #e8c4b8","td":"padding:10px 12px;border:1px solid #f0d8d0;background:#fff"},"image":{"default":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto","rounded":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:12px","shadow":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:12px;box-shadow:0 4px 16px rgba(250,139,115,0.2)","border":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:12px;border:3px solid #FA8B73"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:#b85c44;text-align:center;line-height:1.5"},{"id":"ink-seri","name":"墨色书香","desc":"传统衬线，下划线强调","colors":{"accent":"#2c2c2c","accentLight":"#5c5c5c","text":"#2c2c2c","textSecondary":"#444","quoteBg":"#f6f6f6","tableBorder":"#ddd","tableThBg":"#2c2c2c"},"section":"margin:0;padding:12px 10px;font-family:'Noto Serif SC',SimSun,serif;font-size:16px;color:#2c2c2c;line-height:1.9;word-break:break-word","p":"margin:0;padding:8px 0;color:#2c2c2c;font-size:16px;line-height:1.9","h1":"margin:28px 0 14px;padding-bottom:10px;border-bottom:3px solid #2c2c2c;line-height:1.4","h1Content":"font-size:24px;color:#2c2c2c;font-weight:bold","h2":"margin:24px 0 12px;padding-bottom:8px;border-bottom:2px solid #2c2c2c","h2Content":"font-size:20px;color:#2c2c2c;font-weight:bold","h3":"margin:22px 0 10px;padding-left:12px;border-left:4px solid #2c2c2c","h3Content":"font-size:18px;color:#2c2c2c;font-weight:bold","blockquote":"margin:18px 0;padding:14px 18px;background:#f6f6f6;border-left:4px solid #5c5c5c;color:#444;font-style:italic","strong":"font-weight:bold;color:#1a1a1a","u":"text-decoration:underline;text-underline-offset:2px;color:#2c2c2c","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #ddd","th":"padding:10px 12px;background:#2c2c2c;color:#fff;font-weight:bold;text-align:left;border:1px solid #2c2c2c","td":"padding:10px 12px;border:1px solid #ddd;background:#fff"},"image":{"default":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto","rounded":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:6px","shadow":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,0.12)","border":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border:2px solid #2c2c2c"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:13px;color:#5c5c5c;text-align:center;font-style:italic;line-height:1.5"},{"id":"teal-fresh","name":"青绿清新","desc":"左边线点缀，清爽留白","colors":{"accent":"#0d9488","accentLight":"#5eead4","text":"#2d5a4a","textSecondary":"#115e59","quoteBg":"#f0fdfa","tableBorder":"#99f6e4","tableThBg":"#0d9488"},"section":"margin:0;padding:12px 10px;font-family:Optima,'Microsoft YaHei',PingFang SC,sans-serif;font-size:16px;color:#2d5a4a;line-height:1.85;word-break:break-word","p":"margin:0;padding:8px 0;color:#2d5a4a;font-size:16px;line-height:1.85","h1":"margin:28px 0 14px;padding-left:16px;border-left:5px solid #0d9488;line-height:1.4","h1Content":"font-size:22px;color:#0d9488;font-weight:bold","h2":"margin:24px 0 12px;padding-left:14px;border-left:4px solid #0d9488","h2Content":"font-size:20px;color:#0d9488;font-weight:bold","h3":"margin:22px 0 10px;padding-left:12px;border-left:3px solid #5eead4","h3Content":"font-size:18px;color:#2d5a4a;font-weight:bold","blockquote":"margin:18px 0;padding:14px 18px;background:#f0fdfa;border-left:4px solid #0d9488;color:#115e59;border-radius:0 8px 8px 0","strong":"font-weight:bold;color:#0f766e","u":"text-decoration:underline;text-underline-offset:3px;color:#0d9488","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #99f6e4;border-radius:8px;overflow:hidden","th":"padding:10px 12px;background:#0d9488;color:#fff;font-weight:bold;text-align:left;border:1px solid #0d9488","td":"padding:10px 12px;border:1px solid #99f6e4;background:#f0fdfa"},"image":{"default":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto","rounded":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:16px","shadow":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:16px;box-shadow:0 4px 20px rgba(13,148,136,0.15)","border":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:16px;border:3px solid #0d9488"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:#0d9488;text-align:center;line-height:1.5"},{"id":"purple-elegant","name":"紫调雅致","desc":"渐变标题，柔和边框","colors":{"accent":"#7c3aed","accentLight":"#c4b5fd","text":"#4c1d95","textSecondary":"#5b21b6","quoteBg":"#f5f3ff","tableBorder":"#c4b5fd","tableThBg":"#7c3aed"},"section":"margin:0;padding:12px 10px;font-family:Optima,'Microsoft YaHei',PingFang SC,serif;font-size:16px;color:#4c1d95;line-height:1.8;word-break:break-word","p":"margin:0;padding:8px 0;color:#4c1d95;font-size:16px;line-height:1.8","h1":"margin:28px 0 14px;padding:10px 16px;background:linear-gradient(90deg,#7c3aed,#a78bfa);border-radius:0 12px 12px 0;line-height:1.4","h1Content":"font-size:22px;color:#fff;font-weight:bold;text-shadow:0 1px 2px rgba(0,0,0,0.2)","h2":"margin:24px 0 12px;padding:8px 14px;background:linear-gradient(90deg,#7c3aed,#a78bfa);border-radius:0 10px 10px 0","h2Content":"font-size:20px;color:#fff;font-weight:bold","h3":"margin:22px 0 10px;padding:6px 12px;border:1px solid #c4b5fd;border-radius:8px;background:#f5f3ff","h3Content":"font-size:18px;color:#5b21b6;font-weight:bold","blockquote":"margin:18px 0;padding:14px 18px;background:#f5f3ff;border-left:4px solid #7c3aed;color:#5b21b6;border-radius:0 8px 8px 0","strong":"font-weight:bold;color:#5b21b6","u":"text-decoration:underline;text-underline-offset:3px;color:#7c3aed","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #c4b5fd;border-radius:10px;overflow:hidden","th":"padding:10px 12px;background:linear-gradient(90deg,#7c3aed,#8b5cf6);color:#fff;font-weight:bold;text-align:left;border:1px solid #a78bfa","td":"padding:10px 12px;border:1px solid #c4b5fd;background:#faf5ff"},"image":{"default":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto","rounded":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:14px","shadow":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:14px;box-shadow:0 4px 20px rgba(124,58,237,0.25)","border":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:14px;border:3px solid #7c3aed"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:#6d28d9;text-align:center;line-height:1.5"},{"id":"minimal-bw","name":"极简黑白","desc":"无装饰，纯排版","colors":{"accent":"#171717","accentLight":"#a3a3a3","text":"#171717","textSecondary":"#525252","quoteBg":"#fafafa","tableBorder":"#e5e5e5","tableThBg":"#171717"},"section":"margin:0;padding:12px 10px;font-family:'PingFang SC',-apple-system,sans-serif;font-size:16px;color:#171717;line-height:1.9;word-break:break-word","p":"margin:0;padding:8px 0;color:#171717;font-size:16px;line-height:1.9","h1":"margin:32px 0 16px;padding:0;line-height:1.4","h1Content":"font-size:26px;color:#171717;font-weight:700;letter-spacing:-0.02em","h2":"margin:28px 0 14px;padding:0","h2Content":"font-size:20px;color:#171717;font-weight:600","h3":"margin:24px 0 12px;padding:0","h3Content":"font-size:17px;color:#171717;font-weight:600","blockquote":"margin:20px 0;padding:16px 20px;background:#fafafa;color:#525252;border-left:3px solid #a3a3a3","strong":"font-weight:700;color:#171717","u":"text-decoration:underline;text-underline-offset:2px;color:#171717","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #e5e5e5","th":"padding:12px 14px;background:#171717;color:#fff;font-weight:600;text-align:left;border:1px solid #171717","td":"padding:12px 14px;border:1px solid #e5e5e5;background:#fff"},"image":{"default":"max-width:100%;height:auto;display:block;margin:16px auto;margin-left:auto;margin-right:auto","rounded":"max-width:100%;height:auto;display:block;margin:16px auto;margin-left:auto;margin-right:auto;border-radius:8px","shadow":"max-width:100%;height:auto;display:block;margin:16px auto;margin-left:auto;margin-right:auto;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,0.08)","border":"max-width:100%;height:auto;display:block;margin:16px auto;margin-left:auto;margin-right:auto;border:2px solid #e5e5e5;border-radius:8px"},"imageCaption":"display:block;margin:-6px 0 16px;font-size:13px;color:#737373;text-align:center;line-height:1.5"},{"id":"amber-paper","name":"琥珀暖纸","desc":"暖黄纸感背景，复古标题","colors":{"accent":"#c9a227","accentLight":"#e8dcb8","text":"#5c4a32","textSecondary":"#5c4a32","quoteBg":"rgba(201,162,39,0.12)","tableBorder":"#e8dcb8","tableThBg":"#c9a227"},"section":"margin:0;padding:16px 14px;font-family:'Noto Serif SC',Georgia,serif;font-size:16px;color:#5c4a32;line-height:1.85;word-break:break-word;background:linear-gradient(180deg,#fef9f0 0%,#fdf5e6 100%);border-radius:12px;border:1px solid #f0e6d0","p":"margin:0;padding:8px 0;color:#5c4a32;font-size:16px;line-height:1.85","h1":"margin:26px 0 12px;padding:0;display:flex;justify-content:center;line-height:1.4","h1Content":"font-size:22px;color:#fff;background:linear-gradient(90deg,#c9a227,#d4af37);padding:6px 16px;border-radius:0 0 10px 10px;font-weight:bold;text-shadow:0 1px 2px rgba(0,0,0,0.15)","h2":"margin:22px 0 10px;padding:0;border-bottom:2px solid #d4af37","h2Content":"font-size:19px;color:#8b6914;font-weight:bold","h3":"margin:20px 0 8px;padding-left:12px;border-left:4px solid #c9a227","h3Content":"font-size:17px;color:#6b5344;font-weight:bold","blockquote":"margin:16px 0;padding:14px 18px;background:rgba(201,162,39,0.12);border-left:4px solid #c9a227;color:#5c4a32;border-radius:0 8px 8px 0;font-style:italic","strong":"font-weight:bold;color:#8b6914","u":"text-decoration:underline;text-underline-offset:3px;color:#c9a227","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #e8dcb8;border-radius:8px;overflow:hidden;background:#fffef9","th":"padding:10px 12px;background:linear-gradient(90deg,#c9a227,#d4af37);color:#fff;font-weight:bold;text-align:left;border:1px solid #d4af37","td":"padding:10px 12px;border:1px solid #e8dcb8;background:#fffef9"},"image":{"default":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto","rounded":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:12px;border:1px solid #f0e6d0","shadow":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:12px;box-shadow:0 4px 16px rgba(201,162,39,0.2)","border":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:12px;border:3px solid #c9a227"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:#8b6914;text-align:center;line-height:1.5"},{"id":"mist-blue","name":"雾蓝静读","desc":"淡蓝灰背景，安静阅读","colors":{"accent":"#64748b","accentLight":"#94a3b8","text":"#334155","textSecondary":"#475569","quoteBg":"rgba(148,163,184,0.15)","tableBorder":"#cbd5e1","tableThBg":"#475569"},"section":"margin:0;padding:16px 14px;font-family:Optima,'Microsoft YaHei',PingFang SC,serif;font-size:16px;color:#334155;line-height:1.85;word-break:break-word;background:linear-gradient(180deg,#f0f4f8 0%,#e2e8f0 100%);border-radius:12px;border:1px solid #cbd5e1","p":"margin:0;padding:8px 0;color:#334155;font-size:16px;line-height:1.85","h1":"margin:26px 0 12px;padding:0;line-height:1.4","h1Content":"font-size:22px;color:#fff;background:linear-gradient(90deg,#475569,#64748b);padding:6px 14px;border-radius:0 10px 10px 0;font-weight:bold","h2":"margin:22px 0 10px;padding:8px 12px;background:rgba(71,85,105,0.12);border-left:4px solid #64748b;border-radius:0 6px 6px 0","h2Content":"font-size:19px;color:#475569;font-weight:bold","h3":"margin:20px 0 8px;padding-left:12px;border-left:3px solid #94a3b8","h3Content":"font-size:17px;color:#475569;font-weight:bold","blockquote":"margin:16px 0;padding:14px 18px;background:rgba(148,163,184,0.15);border-left:4px solid #64748b;color:#475569;border-radius:0 8px 8px 0","strong":"font-weight:bold;color:#1e293b","u":"text-decoration:underline;text-underline-offset:3px;color:#475569","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;background:#fff","th":"padding:10px 12px;background:linear-gradient(90deg,#475569,#64748b);color:#fff;font-weight:bold;text-align:left;border:1px solid #64748b","td":"padding:10px 12px;border:1px solid #e2e8f0;background:#fff"},"image":{"default":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto","rounded":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:10px","shadow":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:10px;box-shadow:0 4px 16px rgba(71,85,105,0.15)","border":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:10px;border:2px solid #94a3b8"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:#64748b;text-align:center;line-height:1.5"},{"id":"sakura-soft","name":"樱粉轻语","desc":"浅粉背景，温柔标题","colors":{"accent":"#ec4899","accentLight":"#f9a8d4","text":"#4a3f47","textSecondary":"#831843","quoteBg":"rgba(251,207,232,0.5)","tableBorder":"#fbcfe8","tableThBg":"#db2777"},"section":"margin:0;padding:16px 14px;font-family:Optima,'Microsoft YaHei',PingFang SC,serif;font-size:16px;color:#4a3f47;line-height:1.85;word-break:break-word;background:linear-gradient(180deg,#fff5f7 0%,#fce7ef 100%);border-radius:12px;border:1px solid #fbcfe8","p":"margin:0;padding:8px 0;color:#4a3f47;font-size:16px;line-height:1.85","h1":"margin:26px 0 12px;padding:0;display:flex;justify-content:center;line-height:1.4","h1Content":"font-size:22px;color:#fff;background:linear-gradient(90deg,#db2777,#ec4899);padding:6px 16px;border-radius:0 0 12px 12px;font-weight:bold;text-shadow:0 1px 2px rgba(0,0,0,0.1)","h2":"margin:22px 0 10px;padding:6px 12px;background:rgba(236,72,153,0.12);border-radius:0 10px 10px 0","h2Content":"font-size:19px;color:#be185d;font-weight:bold","h3":"margin:20px 0 8px;padding-left:12px;border-left:4px solid #f9a8d4","h3Content":"font-size:17px;color:#831843;font-weight:bold","blockquote":"margin:16px 0;padding:14px 18px;background:rgba(251,207,232,0.5);border-left:4px solid #ec4899;color:#831843;border-radius:0 8px 8px 0","strong":"font-weight:bold;color:#9d174d","u":"text-decoration:underline;text-underline-offset:3px;color:#db2777","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #fbcfe8;border-radius:10px;overflow:hidden;background:#fff","th":"padding:10px 12px;background:linear-gradient(90deg,#db2777,#ec4899);color:#fff;font-weight:bold;text-align:left;border:1px solid #ec4899","td":"padding:10px 12px;border:1px solid #fce7ef;background:#fff"},"image":{"default":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto","rounded":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:14px","shadow":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:14px;box-shadow:0 4px 20px rgba(219,39,119,0.2)","border":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:14px;border:3px solid #ec4899"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:#be185d;text-align:center;line-height:1.5"},{"id":"dark-calm","name":"深色护眼","desc":"深色背景，护眼阅读","colors":{"accent":"#38bdf8","accentLight":"#475569","text":"#cbd5e1","textSecondary":"#94a3b8","quoteBg":"rgba(56,189,248,0.12)","tableBorder":"#475569","tableThBg":"#334155"},"section":"margin:0;padding:16px 14px;font-family:'PingFang SC',-apple-system,sans-serif;font-size:16px;color:#e2e8f0;line-height:1.85;word-break:break-word;background:linear-gradient(180deg,#1e293b 0%,#0f172a 100%);border-radius:12px;border:1px solid #334155","p":"margin:0;padding:8px 0;color:#cbd5e1;font-size:16px;line-height:1.85","h1":"margin:26px 0 12px;padding:0;line-height:1.4","h1Content":"font-size:22px;color:#0f172a;background:linear-gradient(90deg,#38bdf8,#7dd3fc);padding:6px 14px;border-radius:0 10px 10px 0;font-weight:bold","h2":"margin:22px 0 10px;padding:0;border-bottom:2px solid #475569","h2Content":"font-size:19px;color:#7dd3fc;font-weight:bold","h3":"margin:20px 0 8px;padding-left:12px;border-left:4px solid #38bdf8","h3Content":"font-size:17px;color:#94a3b8;font-weight:bold","blockquote":"margin:16px 0;padding:14px 18px;background:rgba(56,189,248,0.12);border-left:4px solid #38bdf8;color:#94a3b8;border-radius:0 8px 8px 0","strong":"font-weight:bold;color:#e2e8f0","u":"text-decoration:underline;text-underline-offset:3px;color:#38bdf8","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #475569;border-radius:8px;overflow:hidden;background:#1e293b","th":"padding:10px 12px;background:#334155;color:#f1f5f9;font-weight:bold;text-align:left;border:1px solid #475569","td":"padding:10px 12px;border:1px solid #334155;background:#1e293b;color:#cbd5e1"},"image":{"default":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto","rounded":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:10px","shadow":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,0.4)","border":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:10px;border:2px solid #475569"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:#94a3b8;text-align:center;line-height:1.5"},{"id":"autumn-gold","name":"金秋暖阳","desc":"秋色背景，暖阳标题","colors":{"accent":"#ea580c","accentLight":"#fcd34d","text":"#422006","textSecondary":"#78350f","quoteBg":"rgba(251,191,36,0.4)","tableBorder":"#fcd34d","tableThBg":"#ea580c"},"section":"margin:0;padding:16px 14px;font-family:'Noto Serif SC',Georgia,serif;font-size:16px;color:#422006;line-height:1.85;word-break:break-word;background:linear-gradient(180deg,#fef3c7 0%,#fde68a 100%);border-radius:12px;border:1px solid #fcd34d","p":"margin:0;padding:8px 0;color:#422006;font-size:16px;line-height:1.85","h1":"margin:26px 0 12px;padding:0;display:flex;justify-content:center;line-height:1.4","h1Content":"font-size:22px;color:#fff;background:linear-gradient(90deg,#ea580c,#f97316);padding:6px 16px;border-radius:0 0 12px 12px;font-weight:bold;text-shadow:0 1px 2px rgba(0,0,0,0.2)","h2":"margin:22px 0 10px;padding:6px 12px;background:rgba(234,88,12,0.2);border-radius:0 8px 8px 0","h2Content":"font-size:19px;color:#c2410c;font-weight:bold","h3":"margin:20px 0 8px;padding-left:12px;border-left:4px solid #ea580c","h3Content":"font-size:17px;color:#9a3412;font-weight:bold","blockquote":"margin:16px 0;padding:14px 18px;background:rgba(251,191,36,0.4);border-left:4px solid #ea580c;color:#78350f;border-radius:0 8px 8px 0","strong":"font-weight:bold;color:#c2410c","u":"text-decoration:underline;text-underline-offset:3px;color:#ea580c","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #fcd34d;border-radius:8px;overflow:hidden;background:#fffbeb","th":"padding:10px 12px;background:linear-gradient(90deg,#ea580c,#f97316);color:#fff;font-weight:bold;text-align:left;border:1px solid #ea580c","td":"padding:10px 12px;border:1px solid #fde68a;background:#fffbeb"},"image":{"default":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto","rounded":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:12px","shadow":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:12px;box-shadow:0 4px 16px rgba(234,88,12,0.25)","border":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:12px;border:3px solid #ea580c"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:#c2410c;text-align:center;line-height:1.5"},{"id":"yanqi-lake","name":"雁栖湖","desc":"mdnice 风格，蓝线下划线","colors":{"accent":"#2584B5","accentLight":"#9FCDD0","text":"#000","textSecondary":"#333","quoteBg":"transparent","tableBorder":"#2584B5","tableThBg":"#2584B5"},"section":"margin:0;padding:10px;font-family:Optima,'Microsoft YaHei',PingFang SC,serif;font-size:16px;color:#000;line-height:1.5em;word-break:break-word","p":"margin:0;padding:8px 0;color:#000;font-size:16px;line-height:1.8em","h1":"margin:30px 0 15px;padding:0 0 0 0;border-bottom:1px solid #2584B5;line-height:1.5em","h1Content":"font-size:20px;color:#2584B5;font-weight:bold","h2":"margin:30px 0 15px;padding:0","h2Content":"font-size:18px;color:#2584B5;font-weight:bold;border-bottom:4px solid #2584B5;padding-bottom:2px;display:inline-block","h3":"margin:30px 0 15px;padding:0 0 2px 10px;border-left:4px solid #2584B5","h3Content":"font-size:16px;color:#2584B5;font-weight:bold;border-bottom:2px solid #2584B5;display:inline-block;padding:2px 10px 2px 0","blockquote":"margin:20px 0;padding:10px 20px;border:1px dashed #2584B5;border-bottom-style:solid;color:#000;background:transparent","strong":"font-weight:bold;color:#2584B5","u":"text-decoration:underline;text-underline-offset:2px;color:#2584B5","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #2584B5","th":"padding:10px 12px;background:#2584B5;color:#fff;font-weight:bold;text-align:left;border:1px solid #2584B5","td":"padding:10px 12px;border:1px solid #9FCDD0;background:#fff"},"image":{"default":"max-width:100%;height:auto;display:block;margin:10px auto;margin-left:auto;margin-right:auto;border:3px solid rgba(0,0,0,0.2)","rounded":"max-width:100%;height:auto;display:block;margin:10px auto;margin-left:auto;margin-right:auto;border-radius:6px;border:3px solid rgba(0,0,0,0.2)","shadow":"max-width:100%;height:auto;display:block;margin:10px auto;margin-left:auto;margin-right:auto;border-radius:6px;box-shadow:0 2px 12px rgba(37,132,181,0.2);border:3px solid rgba(0,0,0,0.15)","border":"max-width:100%;height:auto;display:block;margin:10px auto;margin-left:auto;margin-right:auto;border:3px solid #2584B5"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:#2584B5;text-align:center;line-height:1.5"},{"id":"yanqi-coral","name":"橙心","desc":"H2 色块标签、暖色引用","colors":{"accent":"#EF7060","accentLight":"#efebe9","text":"#000","textSecondary":"#333","quoteBg":"#fff9f9","tableBorder":"#EF7060","tableThBg":"#EF7060"},"section":"margin:0;padding:10px;font-family:Optima,'Microsoft YaHei',PingFang SC,serif;font-size:16px;color:#000;line-height:1.5em;word-break:break-word","p":"margin:0;padding:8px 0;color:#000;font-size:16px;line-height:1.8em","h1":"margin:30px 0 15px;padding:0;display:block;line-height:1.5em","h1Content":"font-size:24px;color:#000;font-weight:bold;display:block","h2":"margin:30px 0 15px;padding:0;border-bottom:2px solid #EF7060;line-height:1.1em","h2Content":"font-size:22px;color:#fff;background:#EF7060;padding:3px 10px 1px;border-radius:3px 3px 0 0;font-weight:bold;display:inline-block;margin-right:5px","h3":"margin:30px 0 15px;padding:0;display:block","h3Content":"font-size:20px;color:#000;font-weight:bold;display:block","blockquote":"margin:20px 0;padding:10px 20px 10px 10px;border-left:3px solid #EF7060;background:#fff9f9;color:#000","strong":"font-weight:bold;color:#000","u":"text-decoration:underline;text-underline-offset:2px;color:#EF7060","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #EF7060","th":"padding:10px 12px;background:#EF7060;color:#fff;font-weight:bold;text-align:left;border:1px solid #EF7060","td":"padding:10px 12px;border:1px solid #efebe9;background:#fff"},"image":{"default":"max-width:100%;height:auto;display:block;margin:10px auto;margin-left:auto;margin-right:auto;border:3px solid rgba(0,0,0,0.2)","rounded":"max-width:100%;height:auto;display:block;margin:10px auto;margin-left:auto;margin-right:auto;border-radius:6px;border:3px solid rgba(0,0,0,0.2)","shadow":"max-width:100%;height:auto;display:block;margin:10px auto;margin-left:auto;margin-right:auto;border-radius:6px;box-shadow:0 2px 12px rgba(239,112,96,0.2);border:3px solid rgba(0,0,0,0.15)","border":"max-width:100%;height:auto;display:block;margin:10px auto;margin-left:auto;margin-right:auto;border:3px solid #EF7060"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:#EF7060;text-align:center;line-height:1.5"},{"id":"cyanosis","name":"绀青 (Cyanosis)","desc":"深青蓝，沉稳科技感","colors":{"accent":"#0d7377","accentLight":"#14a3a8","text":"#1a1a2e","textSecondary":"#16213e","quoteBg":"#e8f6f6","tableBorder":"#14a3a8","tableThBg":"#0d7377"},"section":"margin:0;padding:12px 10px;font-family:Optima,'Microsoft YaHei',PingFang SC,serif;font-size:16px;color:#1a1a2e;line-height:1.8;word-break:break-word;background-color:#f8fffe;background-image:linear-gradient(rgba(13,115,119,0.06) 1px,transparent 1px),linear-gradient(90deg,rgba(13,115,119,0.06) 1px,transparent 1px);background-size:20px 20px","p":"margin:0;padding:8px 0;color:#1a1a2e;font-size:16px;line-height:1.8","h1":"margin:28px 0 14px;padding:0;border-bottom:3px solid #0d7377;line-height:1.4","h1Content":"font-size:22px;color:#0d7377;font-weight:bold","h2":"margin:24px 0 12px;padding-left:12px;border-left:4px solid #0d7377","h2Content":"font-size:20px;color:#0d7377;font-weight:bold","h3":"margin:22px 0 10px;padding-left:10px;border-left:3px solid #14a3a8","h3Content":"font-size:18px;color:#16213e;font-weight:bold","blockquote":"margin:18px 0;padding:14px 18px;background:#e8f6f6;border-left:4px solid #0d7377;color:#16213e;border-radius:0 8px 8px 0","strong":"font-weight:bold;color:#0d7377","u":"text-decoration:underline;text-underline-offset:3px;color:#0d7377","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #14a3a8;border-radius:8px;overflow:hidden","th":"padding:10px 12px;background:#0d7377;color:#fff;font-weight:bold;text-align:left;border:1px solid #0d7377","td":"padding:10px 12px;border:1px solid #14a3a8;background:#fff"},"image":{"default":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto","rounded":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:12px","shadow":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:12px;box-shadow:0 4px 16px rgba(13,115,119,0.2)","border":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:12px;border:3px solid #0d7377"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:#0d7377;text-align:center;line-height:1.5"},{"id":"smartblue","name":"智慧蓝 (Smartblue)","desc":"明亮蓝，清爽活力","colors":{"accent":"#1890ff","accentLight":"#69b1ff","text":"#262626","textSecondary":"#595959","quoteBg":"#e6f7ff","tableBorder":"#91d5ff","tableThBg":"#1890ff"},"section":"margin:0;padding:12px 10px;font-family:'PingFang SC',-apple-system,sans-serif;font-size:16px;color:#262626;line-height:1.8;word-break:break-word;background-color:#fafcff;background-image:linear-gradient(rgba(24,144,255,0.06) 1px,transparent 1px),linear-gradient(90deg,rgba(24,144,255,0.06) 1px,transparent 1px);background-size:20px 20px","p":"margin:0;padding:8px 0;color:#262626;font-size:16px;line-height:1.8","h1":"margin:28px 0 14px;padding:8px 14px;background:linear-gradient(90deg,#1890ff,#40a9ff);border-radius:0 10px 10px 0;line-height:1.4","h1Content":"font-size:22px;color:#fff;font-weight:bold","h2":"margin:24px 0 12px;padding:6px 12px;background:#e6f7ff;border-left:4px solid #1890ff;border-radius:0 6px 6px 0","h2Content":"font-size:20px;color:#1890ff;font-weight:bold","h3":"margin:22px 0 10px;padding-left:12px;border-left:3px solid #69b1ff","h3Content":"font-size:18px;color:#262626;font-weight:bold","blockquote":"margin:18px 0;padding:14px 18px;background:#e6f7ff;border-left:4px solid #1890ff;color:#595959;border-radius:0 8px 8px 0","strong":"font-weight:bold;color:#096dd9","u":"text-decoration:underline;text-underline-offset:3px;color:#1890ff","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #91d5ff;border-radius:8px;overflow:hidden","th":"padding:10px 12px;background:linear-gradient(90deg,#1890ff,#40a9ff);color:#fff;font-weight:bold;text-align:left;border:1px solid #1890ff","td":"padding:10px 12px;border:1px solid #bae7ff;background:#fff"},"image":{"default":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto","rounded":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:10px","shadow":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:10px;box-shadow:0 4px 16px rgba(24,144,255,0.25)","border":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:10px;border:3px solid #1890ff"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:#1890ff;text-align:center;line-height:1.5"},{"id":"channing-cyan","name":"禅宁青 (Channing-cyan)","desc":"青绿清新，柔和阅读","colors":{"accent":"#00bcd4","accentLight":"#80deea","text":"#37474f","textSecondary":"#546e7a","quoteBg":"#e0f7fa","tableBorder":"#80deea","tableThBg":"#00bcd4"},"section":"margin:0;padding:12px 10px;font-family:Optima,'Microsoft YaHei',PingFang SC,serif;font-size:16px;color:#37474f;line-height:1.85;word-break:break-word;background-color:#f7feff;background-image:linear-gradient(rgba(0,188,212,0.06) 1px,transparent 1px),linear-gradient(90deg,rgba(0,188,212,0.06) 1px,transparent 1px);background-size:20px 20px","p":"margin:0;padding:8px 0;color:#37474f;font-size:16px;line-height:1.85","h1":"margin:28px 0 14px;padding:0;display:flex;justify-content:center;line-height:1.4","h1Content":"font-size:22px;color:#fff;background:linear-gradient(90deg,#00bcd4,#26c6da);padding:6px 16px;border-radius:20px;font-weight:bold","h2":"margin:24px 0 12px;padding:6px 14px;background:linear-gradient(90deg,rgba(0,188,212,0.15),transparent);border-left:4px solid #00bcd4;border-radius:0 8px 8px 0","h2Content":"font-size:20px;color:#00838f;font-weight:bold","h3":"margin:22px 0 10px;padding-left:12px;border-left:3px solid #80deea","h3Content":"font-size:18px;color:#37474f;font-weight:bold","blockquote":"margin:18px 0;padding:14px 18px;background:#e0f7fa;border-left:4px solid #00bcd4;color:#546e7a;border-radius:0 8px 8px 0","strong":"font-weight:bold;color:#00838f","u":"text-decoration:underline;text-underline-offset:3px;color:#00bcd4","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #80deea;border-radius:8px;overflow:hidden","th":"padding:10px 12px;background:linear-gradient(90deg,#00bcd4,#26c6da);color:#fff;font-weight:bold;text-align:left;border:1px solid #00bcd4","td":"padding:10px 12px;border:1px solid #b2ebf2;background:#fff"},"image":{"default":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto","rounded":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:14px","shadow":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:14px;box-shadow:0 4px 20px rgba(0,188,212,0.2)","border":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:14px;border:3px solid #00bcd4"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:#00838f;text-align:center;line-height:1.5"},{"id":"fancy","name":"花哨 (Fancy)","desc":"多彩装饰，活泼风格","colors":{"accent":"#9c27b0","accentLight":"#ce93d8","text":"#4a148c","textSecondary":"#6a1b9a","quoteBg":"#f3e5f5","tableBorder":"#ce93d8","tableThBg":"#9c27b0"},"section":"margin:0;padding:12px 10px;font-family:Optima,'Microsoft YaHei',PingFang SC,serif;font-size:16px;color:#4a148c;line-height:1.8;word-break:break-word;background-color:#fefaff;background-image:linear-gradient(rgba(156,39,176,0.06) 1px,transparent 1px),linear-gradient(90deg,rgba(156,39,176,0.06) 1px,transparent 1px);background-size:20px 20px","p":"margin:0;padding:8px 0;color:#4a148c;font-size:16px;line-height:1.8","h1":"margin:28px 0 14px;padding:10px 16px;background:linear-gradient(135deg,#9c27b0,#e91e63);border-radius:12px;line-height:1.4;box-shadow:0 4px 12px rgba(156,39,176,0.3)","h1Content":"font-size:22px;color:#fff;font-weight:bold;text-shadow:0 1px 2px rgba(0,0,0,0.2)","h2":"margin:24px 0 12px;padding:8px 14px;background:linear-gradient(90deg,#ce93d8,transparent);border-radius:0 10px 10px 0","h2Content":"font-size:20px;color:#6a1b9a;font-weight:bold","h3":"margin:22px 0 10px;padding:6px 12px;border:2px dashed #ce93d8;border-radius:8px;background:#f3e5f5","h3Content":"font-size:18px;color:#7b1fa2;font-weight:bold","blockquote":"margin:18px 0;padding:14px 18px;background:linear-gradient(90deg,#f3e5f5,transparent);border-left:4px solid #9c27b0;color:#6a1b9a;border-radius:0 12px 12px 0","strong":"font-weight:bold;color:#7b1fa2","u":"text-decoration:underline;text-underline-offset:3px;color:#9c27b0","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:2px solid #ce93d8;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(156,39,176,0.1)","th":"padding:10px 12px;background:linear-gradient(90deg,#9c27b0,#ba68c8);color:#fff;font-weight:bold;text-align:left;border:1px solid #9c27b0","td":"padding:10px 12px;border:1px solid #e1bee7;background:#faf5ff"},"image":{"default":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto","rounded":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:16px","shadow":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:16px;box-shadow:0 6px 20px rgba(156,39,176,0.25)","border":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:16px;border:3px solid #9c27b0"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:#7b1fa2;text-align:center;line-height:1.5"},{"id":"jade-green","name":"碧玉","desc":"翡翠绿，温润雅致","colors":{"accent":"#059669","accentLight":"#6ee7b7","text":"#064e3b","textSecondary":"#047857","quoteBg":"#ecfdf5","tableBorder":"#a7f3d0","tableThBg":"#059669"},"section":"margin:0;padding:12px 10px;font-family:'Noto Serif SC',Georgia,serif;font-size:16px;color:#064e3b;line-height:1.85;word-break:break-word;background:linear-gradient(180deg,#f0fdf4 0%,#dcfce7 100%);border-radius:12px;border:1px solid #a7f3d0","p":"margin:0;padding:8px 0;color:#064e3b;font-size:16px;line-height:1.85","h1":"margin:28px 0 14px;padding:0;display:flex;justify-content:center;line-height:1.4","h1Content":"font-size:22px;color:#fff;background:linear-gradient(90deg,#059669,#10b981);padding:6px 16px;border-radius:0 0 12px 12px;font-weight:bold","h2":"margin:24px 0 12px;padding:6px 14px;border-left:4px solid #059669;background:rgba(5,150,105,0.08);border-radius:0 8px 8px 0","h2Content":"font-size:20px;color:#047857;font-weight:bold","h3":"margin:22px 0 10px;padding-left:12px;border-left:3px solid #6ee7b7","h3Content":"font-size:18px;color:#064e3b;font-weight:bold","blockquote":"margin:18px 0;padding:14px 18px;background:#ecfdf5;border-left:4px solid #059669;color:#047857;border-radius:0 8px 8px 0;font-style:italic","strong":"font-weight:bold;color:#047857","u":"text-decoration:underline;text-underline-offset:3px;color:#059669","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #a7f3d0;border-radius:8px;overflow:hidden;background:#fff","th":"padding:10px 12px;background:linear-gradient(90deg,#059669,#10b981);color:#fff;font-weight:bold;text-align:left;border:1px solid #059669","td":"padding:10px 12px;border:1px solid #a7f3d0;background:#f0fdf4"},"image":{"default":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto","rounded":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:12px","shadow":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:12px;box-shadow:0 4px 16px rgba(5,150,105,0.2)","border":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:12px;border:3px solid #059669"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:#047857;text-align:center;line-height:1.5"},{"id":"ink-bamboo","name":"墨竹","desc":"墨绿竹韵，古风雅致","colors":{"accent":"#15803d","accentLight":"#86efac","text":"#14532d","textSecondary":"#166534","quoteBg":"#f0fdf4","tableBorder":"#bbf7d0","tableThBg":"#15803d"},"section":"margin:0;padding:12px 10px;font-family:'Noto Serif SC','KaiTi',serif;font-size:16px;color:#14532d;line-height:1.9;word-break:break-word;background:#fffbeb;border-radius:8px;border:1px solid #fef3c7","p":"margin:0;padding:8px 0;color:#14532d;font-size:16px;line-height:1.9","h1":"margin:28px 0 14px;padding:0;border-bottom:2px solid #15803d;line-height:1.4","h1Content":"font-size:22px;color:#15803d;font-weight:bold","h2":"margin:24px 0 12px;padding-left:12px;border-left:4px solid #15803d","h2Content":"font-size:20px;color:#15803d;font-weight:bold","h3":"margin:22px 0 10px;padding-left:10px;border-left:3px solid #86efac","h3Content":"font-size:18px;color:#14532d;font-weight:bold","blockquote":"margin:18px 0;padding:14px 18px;background:#f0fdf4;border-left:4px solid #15803d;color:#166534;font-style:italic;border-radius:0 8px 8px 0","strong":"font-weight:bold;color:#15803d","u":"text-decoration:underline;text-underline-offset:3px;color:#15803d","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #bbf7d0;border-radius:8px;overflow:hidden;background:#fff","th":"padding:10px 12px;background:#15803d;color:#fff;font-weight:bold;text-align:left;border:1px solid #15803d","td":"padding:10px 12px;border:1px solid #bbf7d0;background:#fffbeb"},"image":{"default":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto","rounded":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:8px","shadow":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:8px;box-shadow:0 2px 12px rgba(21,128,61,0.15)","border":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border:2px solid #15803d;border-radius:8px"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:#166534;text-align:center;line-height:1.5;font-style:italic"},{"id":"cream-apricot","name":"奶油杏","desc":"暖杏奶白，温柔舒适","colors":{"accent":"#ea580c","accentLight":"#fdba74","text":"#431407","textSecondary":"#9a3412","quoteBg":"#fff7ed","tableBorder":"#fed7aa","tableThBg":"#ea580c"},"section":"margin:0;padding:16px 14px;font-family:Optima,'Microsoft YaHei',PingFang SC,serif;font-size:16px;color:#431407;line-height:1.85;word-break:break-word;background:linear-gradient(180deg,#fffbf5 0%,#fff7ed 100%);border-radius:12px;border:1px solid #ffedd5","p":"margin:0;padding:8px 0;color:#431407;font-size:16px;line-height:1.85","h1":"margin:26px 0 12px;padding:0;display:flex;justify-content:center;line-height:1.4","h1Content":"font-size:22px;color:#fff;background:linear-gradient(90deg,#ea580c,#f97316);padding:8px 18px;border-radius:20px;font-weight:bold;box-shadow:0 2px 8px rgba(234,88,12,0.2)","h2":"margin:22px 0 10px;padding:8px 14px;background:rgba(251,146,60,0.2);border-radius:0 12px 12px 0","h2Content":"font-size:19px;color:#c2410c;font-weight:bold","h3":"margin:20px 0 8px;padding-left:12px;border-left:4px solid #fdba74","h3Content":"font-size:17px;color:#9a3412;font-weight:bold","blockquote":"margin:16px 0;padding:14px 18px;background:#fff7ed;border-left:4px solid #ea580c;color:#9a3412;border-radius:0 8px 8px 0","strong":"font-weight:bold;color:#c2410c","u":"text-decoration:underline;text-underline-offset:3px;color:#ea580c","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #fed7aa;border-radius:10px;overflow:hidden;background:#fff","th":"padding:10px 12px;background:linear-gradient(90deg,#ea580c,#f97316);color:#fff;font-weight:bold;text-align:left;border:1px solid #ea580c","td":"padding:10px 12px;border:1px solid #ffedd5;background:#fffbf5"},"image":{"default":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto","rounded":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:16px","shadow":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:16px;box-shadow:0 4px 20px rgba(234,88,12,0.15)","border":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:16px;border:3px solid #fdba74"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:#9a3412;text-align:center;line-height:1.5"},{"id":"starry-blue","name":"星空蓝","desc":"深邃蓝紫，沉稳专业","colors":{"accent":"#2563eb","accentLight":"#93c5fd","text":"#1e3a8a","textSecondary":"#1e40af","quoteBg":"#eff6ff","tableBorder":"#bfdbfe","tableThBg":"#2563eb"},"section":"margin:0;padding:16px 14px;font-family:'PingFang SC',-apple-system,sans-serif;font-size:16px;color:#1e3a8a;line-height:1.85;word-break:break-word;background:linear-gradient(180deg,#f8fafc 0%,#eff6ff 100%);border-radius:12px;border:1px solid #dbeafe","p":"margin:0;padding:8px 0;color:#1e3a8a;font-size:16px;line-height:1.85","h1":"margin:26px 0 12px;padding:0;line-height:1.4","h1Content":"font-size:22px;color:#fff;background:linear-gradient(135deg,#2563eb,#4f46e5);padding:8px 16px;border-radius:0 12px 12px 0;font-weight:bold;box-shadow:0 4px 12px rgba(37,99,235,0.25)","h2":"margin:22px 0 10px;padding:6px 12px;background:rgba(37,99,235,0.1);border-left:4px solid #2563eb;border-radius:0 8px 8px 0","h2Content":"font-size:19px;color:#1d4ed8;font-weight:bold","h3":"margin:20px 0 8px;padding-left:12px;border-left:3px solid #93c5fd","h3Content":"font-size:17px;color:#1e40af;font-weight:bold","blockquote":"margin:16px 0;padding:14px 18px;background:#eff6ff;border-left:4px solid #2563eb;color:#1e40af;border-radius:0 8px 8px 0","strong":"font-weight:bold;color:#1d4ed8","u":"text-decoration:underline;text-underline-offset:3px;color:#2563eb","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #bfdbfe;border-radius:8px;overflow:hidden;background:#fff","th":"padding:10px 12px;background:linear-gradient(90deg,#2563eb,#3b82f6);color:#fff;font-weight:bold;text-align:left;border:1px solid #2563eb","td":"padding:10px 12px;border:1px solid #dbeafe;background:#f8fafc"},"image":{"default":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto","rounded":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:10px","shadow":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:10px;box-shadow:0 4px 16px rgba(37,99,235,0.2)","border":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:10px;border:2px solid #93c5fd"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:#1e40af;text-align:center;line-height:1.5"},{"id":"condensed-night-purple","name":"凝夜紫 (Condensed-night-purple)","desc":"深色紫调，夜间阅读","colors":{"accent":"#a78bfa","accentLight":"#7c3aed","text":"#e9d5ff","textSecondary":"#c4b5fd","quoteBg":"rgba(167,139,250,0.15)","tableBorder":"#6d28d9","tableThBg":"#5b21b6"},"section":"margin:0;padding:16px 14px;font-family:'PingFang SC',-apple-system,sans-serif;font-size:16px;color:#e9d5ff;line-height:1.85;word-break:break-word;background-color:#1e1b4b;background-image:linear-gradient(rgba(167,139,250,0.08) 1px,transparent 1px),linear-gradient(90deg,rgba(167,139,250,0.08) 1px,transparent 1px),linear-gradient(180deg,#1e1b4b 0%,#0f0a1e 100%);background-size:20px 20px,20px 20px,100% 100%;border-radius:12px;border:1px solid #312e81","p":"margin:0;padding:8px 0;color:#e9d5ff;font-size:16px;line-height:1.85","h1":"margin:26px 0 12px;padding:0;line-height:1.4","h1Content":"font-size:22px;color:#1e1b4b;background:linear-gradient(90deg,#a78bfa,#c4b5fd);padding:6px 14px;border-radius:0 10px 10px 0;font-weight:bold","h2":"margin:22px 0 10px;padding:0;border-bottom:2px solid #6d28d9","h2Content":"font-size:19px;color:#c4b5fd;font-weight:bold","h3":"margin:20px 0 8px;padding-left:12px;border-left:4px solid #a78bfa","h3Content":"font-size:17px;color:#c4b5fd;font-weight:bold","blockquote":"margin:16px 0;padding:14px 18px;background:rgba(167,139,250,0.15);border-left:4px solid #a78bfa;color:#c4b5fd;border-radius:0 8px 8px 0","strong":"font-weight:bold;color:#e9d5ff","u":"text-decoration:underline;text-underline-offset:3px;color:#a78bfa","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #6d28d9;border-radius:8px;overflow:hidden;background:#1e1b4b","th":"padding:10px 12px;background:#5b21b6;color:#e9d5ff;font-weight:bold;text-align:left;border:1px solid #6d28d9","td":"padding:10px 12px;border:1px solid #4c1d95;background:#1e1b4b;color:#c4b5fd"},"image":{"default":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto","rounded":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:10px","shadow":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,0.4)","border":"max-width:100%;height:auto;display:block;margin:14px auto;margin-left:auto;margin-right:auto;border-radius:10px;border:2px solid #6d28d9"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:#c4b5fd;text-align:center;line-height:1.5"},{"id":"fish-clean","name":"01fish清透","desc":"清爽教育风，适合科普","colors":{"accent":"#08979c","accentLight":"#4dd0d1","text":"#1a1a1a","textSecondary":"#555","quoteBg":"#f0f7f7","tableBorder":"#d1e8e8","tableThBg":"#08979c"},"section":"margin:0;padding:16px 14px;font-family:'PingFang SC',-apple-system,sans-serif;font-size:16px;color:#1a1a1a;line-height:1.9;word-break:break-word;background:#fff;border-radius:8px","p":"margin:0;padding:10px 0;color:#1a1a1a;font-size:16px;line-height:1.9","h1":"margin:32px 0 16px;padding:0;padding-bottom:12px;border-bottom:2px solid #08979c;line-height:1.4","h1Content":"font-size:24px;color:#08979c;font-weight:700","h2":"margin:28px 0 14px;padding:0;padding-bottom:8px;border-bottom:1px solid #d1e8e8","h2Content":"font-size:20px;color:#08979c;font-weight:600","h3":"margin:24px 0 12px;padding-left:14px;border-left:4px solid #4dd0d1","h3Content":"font-size:18px;color:#1a1a1a;font-weight:600","blockquote":"margin:20px 0;padding:16px 20px;background:#f0f7f7;border-left:4px solid #08979c;color:#555;border-radius:0 8px 8px 0","strong":"font-weight:bold;color:#08979c","u":"text-decoration:underline;text-underline-offset:3px;color:#08979c","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #d1e8e8;border-radius:8px;overflow:hidden","th":"padding:10px 12px;background:#08979c;color:#fff;font-weight:bold;text-align:left;border:1px solid #08979c","td":"padding:10px 12px;border:1px solid #d1e8e8;background:#f0f7f7"},"image":{"default":"max-width:100%;height:auto;display:block;margin:16px auto","rounded":"max-width:100%;height:auto;display:block;margin:16px auto;border-radius:8px","shadow":"max-width:100%;height:auto;display:block;margin:16px auto;border-radius:8px;box-shadow:0 2px 12px rgba(8,151,156,0.12)","border":"max-width:100%;height:auto;display:block;margin:16px auto;border-radius:8px;border:2px solid #08979c"},"imageCaption":"display:block;margin:-6px 0 16px;font-size:13px;color:#08979c;text-align:center;line-height:1.5"},{"id":"event-warm","name":"暖橙活动","desc":"暖橙活力，适合活动推广","colors":{"accent":"#FF6B35","accentLight":"#ffa07a","text":"#333","textSecondary":"#555","quoteBg":"#fff5f0","tableBorder":"#ffd4c2","tableThBg":"#FF6B35"},"section":"margin:0;padding:16px 14px;font-family:'PingFang SC',-apple-system,sans-serif;font-size:16px;color:#333;line-height:1.85;word-break:break-word;background:linear-gradient(180deg,#fff9f5,#fff0e6);border-radius:12px;border:1px solid #ffd4c2","p":"margin:0;padding:8px 0;color:#333;font-size:16px;line-height:1.85","h1":"margin:26px 0 12px;padding:0;display:flex;justify-content:center;line-height:1.4","h1Content":"font-size:22px;color:#fff;background:linear-gradient(90deg,#FF6B35,#ff8c42);padding:8px 20px;border-radius:20px;font-weight:bold;box-shadow:0 3px 10px rgba(255,107,53,0.3)","h2":"margin:22px 0 10px;padding:8px 14px;background:linear-gradient(90deg,#FF6B35,#ff8c42);border-radius:8px","h2Content":"font-size:19px;color:#fff;font-weight:bold","h3":"margin:20px 0 8px;padding:8px 12px;border-left:4px solid #FF6B35;background:rgba(255,107,53,0.06);border-radius:0 6px 6px 0","h3Content":"font-size:17px;color:#c2410c;font-weight:bold","blockquote":"margin:16px 0;padding:14px 18px;background:#fff5f0;border-left:4px solid #FF6B35;color:#555;border-radius:0 8px 8px 0","strong":"font-weight:bold;color:#c2410c","u":"text-decoration:underline;text-underline-offset:3px;color:#FF6B35","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #ffd4c2;border-radius:8px;overflow:hidden;background:#fff","th":"padding:10px 12px;background:linear-gradient(90deg,#FF6B35,#ff8c42);color:#fff;font-weight:bold;text-align:left;border:1px solid #FF6B35","td":"padding:10px 12px;border:1px solid #ffd4c2;background:#fff9f5"},"image":{"default":"max-width:100%;height:auto;display:block;margin:14px auto","rounded":"max-width:100%;height:auto;display:block;margin:14px auto;border-radius:12px","shadow":"max-width:100%;height:auto;display:block;margin:14px auto;border-radius:12px;box-shadow:0 4px 16px rgba(255,107,53,0.2)","border":"max-width:100%;height:auto;display:block;margin:14px auto;border-radius:12px;border:3px solid #FF6B35"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:#c2410c;text-align:center;line-height:1.5"},{"id":"opinion-cozy","name":"暖沙观点","desc":"温暖亲和，适合观点分享","colors":{"accent":"#c87941","accentLight":"#e9b384","text":"#2a2a2a","textSecondary":"#666","quoteBg":"#faf6f1","tableBorder":"#e9d5c0","tableThBg":"#c87941"},"section":"margin:0;padding:16px 14px;font-family:'PingFang SC',-apple-system,sans-serif;font-size:16px;color:#2a2a2a;line-height:1.95;word-break:break-word;background:linear-gradient(180deg,#fffdfa,#faf6f1);border-radius:12px;border:1px solid #f0e6d8","p":"margin:0;padding:10px 0;color:#2a2a2a;font-size:16px;line-height:1.95","h1":"margin:28px 0 16px;padding:0;line-height:1.4","h1Content":"font-size:24px;color:#c87941;font-weight:700;border-bottom:3px solid #e9b384;padding-bottom:10px;display:inline-block","h2":"margin:24px 0 12px;padding:0;padding-bottom:8px;border-bottom:2px solid #e9d5c0","h2Content":"font-size:20px;color:#9a5b30;font-weight:700","h3":"margin:20px 0 10px;padding-left:12px;border-left:4px solid #e9b384","h3Content":"font-size:17px;color:#5c4a3d;font-weight:700","blockquote":"margin:20px 0;padding:16px 20px;background:#faf6f1;border-left:4px solid #c87941;color:#5c4a3d;border-radius:0 8px 8px 0;font-style:italic","strong":"font-weight:bold;color:#9a5b30","u":"text-decoration:underline;text-underline-offset:3px;color:#c87941","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #e9d5c0;border-radius:8px;overflow:hidden;background:#fff","th":"padding:10px 12px;background:#c87941;color:#fff;font-weight:bold;text-align:left;border:1px solid #c87941","td":"padding:10px 12px;border:1px solid #e9d5c0;background:#fffdfa"},"image":{"default":"max-width:100%;height:auto;display:block;margin:16px auto;border-radius:8px","rounded":"max-width:100%;height:auto;display:block;margin:16px auto;border-radius:12px","shadow":"max-width:100%;height:auto;display:block;margin:16px auto;border-radius:12px;box-shadow:0 4px 16px rgba(200,121,65,0.15)","border":"max-width:100%;height:auto;display:block;margin:16px auto;border-radius:12px;border:3px solid #c87941"},"imageCaption":"display:block;margin:-6px 0 16px;font-size:13px;color:#9a5b30;text-align:center;line-height:1.5"},{"id":"fish-clean","name":"01fish清透","desc":"清爽教育风，适合科普","colors":{"accent":"#08979c","accentLight":"#4dd0d1","text":"#1a1a1a","textSecondary":"#555","quoteBg":"#f0f7f7","tableBorder":"#d1e8e8","tableThBg":"#08979c"},"section":"margin:0;padding:16px 14px;font-family:'PingFang SC',-apple-system,sans-serif;font-size:16px;color:#1a1a1a;line-height:1.9;word-break:break-word;background:#fff;border-radius:8px","p":"margin:0;padding:10px 0;color:#1a1a1a;font-size:16px;line-height:1.9","h1":"margin:28px 0 12px;padding:0;padding-bottom:10px;border-bottom:2px solid #08979c;line-height:1.4","h1Content":"font-size:20px;color:#08979c;font-weight:700","h2":"margin:32px 0 16px;padding:14px 18px;background:linear-gradient(135deg,#08979c,#0ab9bd);border-radius:10px;box-shadow:0 5px 16px rgba(8,151,156,0.22);line-height:1.35;word-break:keep-all;overflow-wrap:break-word","h2Content":"font-size:22px;color:#fff;font-weight:800;letter-spacing:0.5px","h3":"margin:22px 0 10px;padding-left:12px;border-left:4px solid #4dd0d1","h3Content":"font-size:16px;color:#1a1a1a;font-weight:600","blockquote":"margin:20px 0;padding:16px 20px;background:#f0f7f7;border-left:4px solid #08979c;color:#555;border-radius:0 8px 8px 0","strong":"font-weight:bold;color:#08979c","u":"text-decoration:underline;text-underline-offset:3px;color:#08979c","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #d1e8e8;border-radius:8px;overflow:hidden","th":"padding:10px 12px;background:#08979c;color:#fff;font-weight:bold;text-align:left;border:1px solid #08979c","td":"padding:10px 12px;border:1px solid #d1e8e8;background:#f0f7f7"},"image":{"default":"max-width:100%;height:auto;display:block;margin:16px auto","rounded":"max-width:100%;height:auto;display:block;margin:16px auto;border-radius:8px","shadow":"max-width:100%;height:auto;display:block;margin:16px auto;border-radius:8px;box-shadow:0 2px 12px rgba(8,151,156,0.12)","border":"max-width:100%;height:auto;display:block;margin:16px auto;border-radius:8px;border:2px solid #08979c"},"imageCaption":"display:block;margin:-6px 0 16px;font-size:13px;color:#08979c;text-align:center;line-height:1.5"},{"id":"event-warm","name":"暖橙活动","desc":"暖橙活力，适合活动推广","colors":{"accent":"#FF6B35","accentLight":"#ffa07a","text":"#333","textSecondary":"#555","quoteBg":"#fff5f0","tableBorder":"#ffd4c2","tableThBg":"#FF6B35"},"section":"margin:0;padding:16px 14px;font-family:'PingFang SC',-apple-system,sans-serif;font-size:16px;color:#333;line-height:1.85;word-break:break-word;background:linear-gradient(180deg,#fff9f5,#fff0e6);border-radius:12px;border:1px solid #ffd4c2","p":"margin:0;padding:8px 0;color:#333;font-size:16px;line-height:1.85","h1":"margin:24px 0 10px;padding:0;display:flex;justify-content:center;line-height:1.4","h1Content":"font-size:20px;color:#fff;background:linear-gradient(90deg,#FF6B35,#ff8c42);padding:8px 20px;border-radius:20px;font-weight:bold;box-shadow:0 3px 10px rgba(255,107,53,0.3)","h2":"margin:20px 0 10px;padding:10px 18px;background:linear-gradient(90deg,#FF6B35,#ff8c42);border-radius:8px;word-break:keep-all;overflow-wrap:break-word","h2Content":"font-size:18px;color:#fff;font-weight:bold","h3":"margin:18px 0 8px;padding:8px 12px;border-left:4px solid #FF6B35;background:rgba(255,107,53,0.06);border-radius:0 6px 6px 0","h3Content":"font-size:16px;color:#c2410c;font-weight:bold","blockquote":"margin:16px 0;padding:14px 18px;background:#fff5f0;border-left:4px solid #FF6B35;color:#555;border-radius:0 8px 8px 0","strong":"font-weight:bold;color:#c2410c","u":"text-decoration:underline;text-underline-offset:3px;color:#FF6B35","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #ffd4c2;border-radius:8px;overflow:hidden;background:#fff","th":"padding:10px 12px;background:linear-gradient(90deg,#FF6B35,#ff8c42);color:#fff;font-weight:bold;text-align:left;border:1px solid #FF6B35","td":"padding:10px 12px;border:1px solid #ffd4c2;background:#fff9f5"},"image":{"default":"max-width:100%;height:auto;display:block;margin:14px auto","rounded":"max-width:100%;height:auto;display:block;margin:14px auto;border-radius:12px","shadow":"max-width:100%;height:auto;display:block;margin:14px auto;border-radius:12px;box-shadow:0 4px 16px rgba(255,107,53,0.2)","border":"max-width:100%;height:auto;display:block;margin:14px auto;border-radius:12px;border:3px solid #FF6B35"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:#c2410c;text-align:center;line-height:1.5"},{"id":"opinion-cozy","name":"暖沙观点","desc":"温暖亲和，适合观点分享","colors":{"accent":"#c87941","accentLight":"#e9b384","text":"#2a2a2a","textSecondary":"#666","quoteBg":"#faf6f1","tableBorder":"#e9d5c0","tableThBg":"#c87941"},"section":"margin:0;padding:16px 14px;font-family:'PingFang SC',-apple-system,sans-serif;font-size:16px;color:#2a2a2a;line-height:1.95;word-break:break-word;background:linear-gradient(180deg,#fffdfa,#faf6f1);border-radius:12px;border:1px solid #f0e6d8","p":"margin:0;padding:10px 0;color:#2a2a2a;font-size:16px;line-height:1.95","h1":"margin:24px 0 14px;padding:0;line-height:1.4","h1Content":"font-size:20px;color:#c87941;font-weight:700;border-bottom:3px solid #e9b384;padding-bottom:8px;display:inline-block","h2":"margin:22px 0 10px;padding:0;padding-bottom:8px;border-bottom:2px solid #e9d5c0","h2Content":"font-size:18px;color:#9a5b30;font-weight:700","h3":"margin:18px 0 8px;padding-left:12px;border-left:4px solid #e9b384","h3Content":"font-size:16px;color:#5c4a3d;font-weight:700","blockquote":"margin:20px 0;padding:16px 20px;background:#faf6f1;border-left:4px solid #c87941;color:#5c4a3d;border-radius:0 8px 8px 0;font-style:italic","strong":"font-weight:bold;color:#9a5b30","u":"text-decoration:underline;text-underline-offset:3px;color:#c87941","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid #e9d5c0;border-radius:8px;overflow:hidden;background:#fff","th":"padding:10px 12px;background:#c87941;color:#fff;font-weight:bold;text-align:left;border:1px solid #c87941","td":"padding:10px 12px;border:1px solid #e9d5c0;background:#fffdfa"},"image":{"default":"max-width:100%;height:auto;display:block;margin:16px auto;border-radius:8px","rounded":"max-width:100%;height:auto;display:block;margin:16px auto;border-radius:12px","shadow":"max-width:100%;height:auto;display:block;margin:16px auto;border-radius:12px;box-shadow:0 4px 16px rgba(200,121,65,0.15)","border":"max-width:100%;height:auto;display:block;margin:16px auto;border-radius:12px;border:3px solid #c87941"},"imageCaption":"display:block;margin:-6px 0 16px;font-size:13px;color:#9a5b30;text-align:center;line-height:1.5"}];
+const LAYOUTS=[{"id":"block","name":"色块","desc":"标题色块、圆角引用，适用多数主题","h1":"margin:28px 0 14px;padding:0;display:flex;justify-content:center;border-top:2px solid {{accent}};border-bottom:none","h1Content":"font-size:22px;color:#fff;background:{{accent}};padding:4px 12px 6px;border-radius:0 0 12px 12px;font-weight:normal","h2":"margin:24px 0 12px;padding:0;display:flex;justify-content:flex-start","h2Content":"font-size:20px;color:#fff;background:{{accent}};padding:6px 14px;font-weight:bold","h3":"margin:22px 0 10px;padding:0","h3Content":"font-size:18px;color:{{text}};font-weight:bold","blockquote":"margin:18px 0;padding:14px 18px;background:{{quoteBg}};border-left:4px solid {{accent}};color:{{textSecondary}};border-radius:0 8px 8px 0","strong":"font-weight:bold;color:{{accent}}","u":"text-decoration:underline;text-underline-offset:3px;color:{{accent}}","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid {{tableBorder}};border-radius:8px;overflow:hidden","th":"padding:10px 12px;background:{{tableThBg}};color:#fff;font-weight:bold;text-align:left;border:1px solid {{tableBorder}}","td":"padding:10px 12px;border:1px solid {{tableBorder}};background:inherit"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:{{accent}};text-align:center;line-height:1.5"},{"id":"underline","name":"下划线","desc":"标题下划线、简洁引用，适合正式文章","h1":"margin:28px 0 14px;padding-bottom:10px;border-bottom:3px solid {{accent}};line-height:1.4","h1Content":"font-size:24px;color:{{text}};font-weight:bold","h2":"margin:24px 0 12px;padding-bottom:8px;border-bottom:2px solid {{accent}}","h2Content":"font-size:20px;color:{{text}};font-weight:bold","h3":"margin:22px 0 10px;padding-bottom:6px;border-bottom:1px solid {{accentLight}}","h3Content":"font-size:18px;color:{{text}};font-weight:bold","blockquote":"margin:18px 0;padding:14px 18px;background:{{quoteBg}};border-left:4px solid {{accentLight}};color:{{textSecondary}};font-style:italic","strong":"font-weight:bold;color:{{text}}","u":"text-decoration:underline;text-underline-offset:2px;color:{{accent}}","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid {{tableBorder}}","th":"padding:10px 12px;background:{{tableThBg}};color:#fff;font-weight:bold;text-align:left;border:1px solid {{tableBorder}}","td":"padding:10px 12px;border:1px solid {{tableBorder}};background:inherit"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:13px;color:{{textSecondary}};text-align:center;font-style:italic;line-height:1.5"},{"id":"leftline","name":"左边线","desc":"标题左边线、留白清爽，适合长文阅读","h1":"margin:28px 0 14px;padding-left:16px;border-left:5px solid {{accent}};line-height:1.4","h1Content":"font-size:22px;color:{{accent}};font-weight:bold","h2":"margin:24px 0 12px;padding-left:14px;border-left:4px solid {{accent}}","h2Content":"font-size:20px;color:{{accent}};font-weight:bold","h3":"margin:22px 0 10px;padding-left:12px;border-left:3px solid {{accentLight}}","h3Content":"font-size:18px;color:{{text}};font-weight:bold","blockquote":"margin:18px 0;padding:14px 18px;background:{{quoteBg}};border-left:4px solid {{accent}};color:{{textSecondary}};border-radius:0 8px 8px 0","strong":"font-weight:bold;color:{{accent}}","u":"text-decoration:underline;text-underline-offset:3px;color:{{accent}}","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid {{tableBorder}};border-radius:8px;overflow:hidden","th":"padding:10px 12px;background:{{tableThBg}};color:#fff;font-weight:bold;text-align:left;border:1px solid {{tableBorder}}","td":"padding:10px 12px;border:1px solid {{tableBorder}};background:inherit"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:{{accent}};text-align:center;line-height:1.5"},{"id":"minimal","name":"极简","desc":"无装饰、纯排版，专注内容","h1":"margin:32px 0 16px;padding:0;line-height:1.4","h1Content":"font-size:26px;color:{{text}};font-weight:700;letter-spacing:-0.02em","h2":"margin:28px 0 14px;padding:0","h2Content":"font-size:20px;color:{{text}};font-weight:600","h3":"margin:24px 0 12px;padding:0","h3Content":"font-size:17px;color:{{text}};font-weight:600","blockquote":"margin:20px 0;padding:16px 20px;background:{{quoteBg}};color:{{textSecondary}};border-left:3px solid {{accentLight}}","strong":"font-weight:700;color:{{text}}","u":"text-decoration:underline;text-underline-offset:2px;color:{{text}}","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid {{tableBorder}}","th":"padding:12px 14px;background:{{tableThBg}};color:#fff;font-weight:600;text-align:left;border:1px solid {{tableBorder}}","td":"padding:12px 14px;border:1px solid {{tableBorder}};background:inherit"},"imageCaption":"display:block;margin:-6px 0 16px;font-size:13px;color:{{textSecondary}};text-align:center;line-height:1.5"},{"id":"yanqi","name":"雁栖湖","desc":"mdnice 风格，蓝线下划线","h1":"margin:30px 0 15px;padding:0;border-bottom:1px solid {{accent}};line-height:1.5em","h1Content":"font-size:20px;color:{{accent}};font-weight:bold","h2":"margin:30px 0 15px;padding:0","h2Content":"font-size:18px;color:{{accent}};font-weight:bold;border-bottom:4px solid {{accent}};padding-bottom:2px;display:inline-block","h3":"margin:30px 0 15px;padding:0 0 2px 10px;border-left:4px solid {{accent}}","h3Content":"font-size:16px;color:{{accent}};font-weight:bold;border-bottom:2px solid {{accent}};display:inline-block;padding:2px 10px 2px 0","blockquote":"margin:20px 0;padding:10px 20px;border:1px dashed {{accent}};border-bottom-style:solid;color:{{text}};background:{{quoteBg}}","strong":"font-weight:bold;color:{{accent}}","u":"text-decoration:underline;text-underline-offset:2px;color:{{accent}}","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid {{tableBorder}}","th":"padding:10px 12px;background:{{tableThBg}};color:#fff;font-weight:bold;text-align:left;border:1px solid {{tableBorder}}","td":"padding:10px 12px;border:1px solid {{accentLight}};background:inherit"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:{{accent}};text-align:center;line-height:1.5"},{"id":"gradient","name":"渐变","desc":"渐变标题、圆角卡片","h1":"margin:28px 0 14px;padding:0;line-height:1.4","h1Content":"font-size:22px;color:#fff;background:linear-gradient(90deg,{{accent}},{{accentLight}});padding:8px 16px;border-radius:0 12px 12px 0;font-weight:bold;box-shadow:0 2px 8px rgba(0,0,0,0.1)","h2":"margin:24px 0 12px;padding:6px 14px;background:linear-gradient(90deg,{{accentLight}},transparent);border-left:4px solid {{accent}};border-radius:0 8px 8px 0","h2Content":"font-size:20px;color:{{text}};font-weight:bold","h3":"margin:22px 0 10px;padding-left:12px;border-left:3px solid {{accentLight}}","h3Content":"font-size:18px;color:{{text}};font-weight:bold","blockquote":"margin:18px 0;padding:14px 18px;background:{{quoteBg}};border-left:4px solid {{accent}};color:{{textSecondary}};border-radius:0 12px 12px 0;box-shadow:0 1px 4px rgba(0,0,0,0.04)","strong":"font-weight:bold;color:{{accent}}","u":"text-decoration:underline;text-underline-offset:3px;color:{{accent}}","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid {{tableBorder}};border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.06)","th":"padding:10px 12px;background:linear-gradient(90deg,{{accent}},{{accentLight}});color:#fff;font-weight:bold;text-align:left;border:1px solid {{tableBorder}}","td":"padding:10px 12px;border:1px solid {{tableBorder}};background:inherit"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:{{accent}};text-align:center;line-height:1.5"},{"id":"card","name":"卡片","desc":"引用/表格带阴影、层次分明","h1":"margin:28px 0 14px;padding:0;line-height:1.4","h1Content":"font-size:22px;color:{{text}};font-weight:bold;padding:12px 16px;background:{{quoteBg}};border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.06);border-left:4px solid {{accent}}","h2":"margin:24px 0 12px;padding:0","h2Content":"font-size:20px;color:{{text}};font-weight:bold;padding:8px 14px;background:{{quoteBg}};border-radius:0 10px 10px 0;border-left:4px solid {{accent}};box-shadow:0 1px 4px rgba(0,0,0,0.04)","h3":"margin:22px 0 10px;padding-left:12px;border-left:4px solid {{accentLight}}","h3Content":"font-size:18px;color:{{text}};font-weight:bold","blockquote":"margin:18px 0;padding:16px 20px;background:{{quoteBg}};border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,0.06);border:none;border-left:4px solid {{accent}};color:{{textSecondary}}","strong":"font-weight:bold;color:{{accent}}","u":"text-decoration:underline;text-underline-offset:3px;color:{{accent}}","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid {{tableBorder}};border-radius:12px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,0.06)","th":"padding:10px 12px;background:{{tableThBg}};color:#fff;font-weight:bold;text-align:left;border:1px solid {{tableBorder}}","td":"padding:10px 12px;border:1px solid {{tableBorder}};background:inherit"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:{{accent}};text-align:center;line-height:1.5"},{"id":"center","name":"居中","desc":"标题居中、对称排版","h1":"margin:28px 0 14px;padding:0;display:flex;justify-content:center;line-height:1.4","h1Content":"font-size:24px;color:{{accent}};font-weight:bold;text-align:center","h2":"margin:24px 0 12px;padding:0;display:flex;justify-content:center","h2Content":"font-size:20px;color:{{text}};font-weight:bold;text-align:center;border-bottom:2px solid {{accent}};padding-bottom:6px","h3":"margin:22px 0 10px;padding:0;text-align:center","h3Content":"font-size:18px;color:{{text}};font-weight:bold;text-align:center","blockquote":"margin:18px 0;padding:14px 20px;background:{{quoteBg}};border-radius:12px;color:{{textSecondary}};text-align:center;border:1px solid {{tableBorder}}","strong":"font-weight:bold;color:{{accent}}","u":"text-decoration:underline;text-underline-offset:3px;color:{{accent}}","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid {{tableBorder}};border-radius:8px;overflow:hidden","th":"padding:10px 12px;background:{{tableThBg}};color:#fff;font-weight:bold;text-align:center;border:1px solid {{tableBorder}}","td":"padding:10px 12px;border:1px solid {{tableBorder}};background:inherit;text-align:center"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:{{accent}};text-align:center;line-height:1.5"},{"id":"yanqi-coral","name":"橙心","desc":"H2 色块标签、暖色引用","h1":"margin:30px 0 15px;padding:0;display:block;line-height:1.5em","h1Content":"font-size:24px;color:{{text}};font-weight:bold;display:block","h2":"margin:30px 0 15px;padding:0;border-bottom:2px solid {{accent}};line-height:1.1em","h2Content":"font-size:22px;color:#fff;background:{{accent}};padding:3px 10px 1px;border-radius:3px 3px 0 0;font-weight:bold;display:inline-block;margin-right:5px","h3":"margin:30px 0 15px;padding:0;display:block","h3Content":"font-size:20px;color:{{text}};font-weight:bold;display:block","blockquote":"margin:20px 0;padding:10px 20px 10px 10px;border-left:3px solid {{accent}};background:{{quoteBg}};color:{{text}}","strong":"font-weight:bold;color:{{accent}}","u":"text-decoration:underline;text-underline-offset:2px;color:{{accent}}","table":{"wrap":"margin:16px 0;width:100%;border-collapse:collapse;border:1px solid {{tableBorder}}","th":"padding:10px 12px;background:{{tableThBg}};color:#fff;font-weight:bold;text-align:left;border:1px solid {{tableBorder}}","td":"padding:10px 12px;border:1px solid {{accentLight}};background:inherit"},"imageCaption":"display:block;margin:-6px 0 14px;font-size:14px;color:{{accent}};text-align:center;line-height:1.5"}];
+const PRESETS=[{"name":"暖色色块","themeId":"coral-warm","layoutId":"block"},{"name":"暖色下划线","themeId":"coral-warm","layoutId":"underline"},{"name":"暖色左边线","themeId":"coral-warm","layoutId":"leftline"},{"name":"暖色极简","themeId":"coral-warm","layoutId":"minimal"},{"name":"琥珀色块","themeId":"amber-paper","layoutId":"block"},{"name":"金秋渐变","themeId":"autumn-gold","layoutId":"gradient"},{"name":"奶油杏色块","themeId":"cream-apricot","layoutId":"block"},{"name":"墨色下划线","themeId":"ink-seri","layoutId":"underline"},{"name":"墨色极简","themeId":"ink-seri","layoutId":"minimal"},{"name":"青绿左边线","themeId":"teal-fresh","layoutId":"leftline"},{"name":"青绿色块","themeId":"teal-fresh","layoutId":"block"},{"name":"紫调渐变","themeId":"purple-elegant","layoutId":"gradient"},{"name":"紫调色块","themeId":"purple-elegant","layoutId":"block"},{"name":"雾蓝卡片","themeId":"mist-blue","layoutId":"card"},{"name":"智慧蓝左边线","themeId":"smartblue","layoutId":"leftline"},{"name":"星空蓝渐变","themeId":"starry-blue","layoutId":"gradient"},{"name":"禅宁青色块","themeId":"channing-cyan","layoutId":"block"},{"name":"绀青下划线","themeId":"cyanosis","layoutId":"underline"},{"name":"凝夜紫卡片","themeId":"condensed-night-purple","layoutId":"card"},{"name":"极简黑白","themeId":"minimal-bw","layoutId":"minimal"},{"name":"极简色块","themeId":"minimal-bw","layoutId":"block"},{"name":"墨色书香","themeId":"ink-seri","layoutId":"default"},{"name":"雁栖湖","themeId":"yanqi-lake","layoutId":"yanqi"},{"name":"橙心","themeId":"yanqi-coral","layoutId":"yanqi-coral"},{"name":"樱粉色块","themeId":"sakura-soft","layoutId":"block"},{"name":"碧玉左边线","themeId":"jade-green","layoutId":"leftline"},{"name":"墨竹下划线","themeId":"ink-bamboo","layoutId":"underline"},{"name":"深色护眼","themeId":"dark-calm","layoutId":"card"},{"name":"花哨渐变","themeId":"fancy","layoutId":"gradient"},{"name":"01fish清透","themeId":"fish-clean","layoutId":"default"},{"name":"暖橙活动","themeId":"event-warm","layoutId":"block"},{"name":"暖沙观点","themeId":"opinion-cozy","layoutId":"default"},{"name":"活动发布风","themeId":"event-warm","layoutId":"block"},{"name":"知识科普风","themeId":"fish-clean","layoutId":"default"},{"name":"观点分享风","themeId":"opinion-cozy","layoutId":"default"}];
+const STYLE_SAMPLES={"event":"# 2026 新旅游研讨会\n## 再度启幕：从\"圈子社交\"到\"心机消费\"\n\n炽夏追风 · 爱AI赴山河\n\n**时间**：2026年6月27日—28日\n**地点**：杭州滨江明豪VOCO酒店\n\n1为什么传统旅游\"卷不动\"了？\n\n2026年，旅游业正在经历一场深刻的底层变革。\n\n超过**60%**的游客将\"获得情绪价值\"列为出行首要考量。\n\n2大象导的答案：AI+社交+新旅游+自媒体IP\n\n> [!CARD] 大象导闭环打法\n> 内容建立信任\n> ↓\n> IP放大影响\n> ↓\n> 社交裂变扩容\n> ↓\n> 源头供应链保交付\n\n3重磅讲师天团 · 这次你都能见到谁\n\n🔥 严总 · 象导旅游集团 董事长\n24年旅游行业地接资源，行业各大活动站C位。\n\n🔥 郭总 · 象导旅游集团 CTO\n用「AI+旅游」，为每个旅行家打造空中旅行社。\n\n---\n\n📅 时间：2026年6月27日—28日\n📍 地点：杭州滨江明豪VOCO酒店\n🎫 报名：评论区扣\"1\"或扫码联系","knowledge":"# AI 照妖镜：怎么发现重疾险里藏着的\"不保情况\"？\n## ——保险翻译器\"重疾险篇\"\n\n买重疾险，很多人盯着两个数字：\n- 保多少种病；\n- 最高能赔多少钱。\n\n但重疾险让人头大的地方，往往不在\"保不保这个病名\"，而在**病名下面的保障细则**。\n\n> 这 100 种疾病下面，哪些情况其实不保？\n\n> [!CARD] 三步看懂重疾险\n> 第一步：看疾病清单——保了多少种？\n> ↓\n> 第二步：看风险提醒——哪些不保？\n> ↓\n> 第三步：看病种细则——每个病名下有什么排除条款？\n\n## 01 上传一份真实重疾险条款\n\n打开重疾险翻译器，上传 PDF。\n\n这份条款对应的是：\n- 产品名称：平安产险重大疾病保险（尊享版）；\n- 保险公司：中国平安财产保险股份有限公司；\n- 保险期间：1 年。\n\n## 02 别只看\"100种\"，还要看\"哪些情况不保\"\n\n1. 先看到疾病清单，也看到风险提醒\n\n> 疾病保障：**共 100 种**。\n> ⚠️ **43 种疾病有保障排除条款**。\n\n!! 100种病名只是表⾯，真正影响理赔的是每个病名下面的那几行\"不在保障范围内\"的小字。\n\n2. 真正容易漏的是病种下面的保障细则\n\n**胆道重建手术**\n胆道闭锁不在保障范围内。\n\n**席汉氏综合征**\n垂体功能部分低下及其他原因所致垂体功能低下，不在保障范围内。\n\n## 03 先看清保障细则，再谈保障够不够\n\n买重疾险，不能只停在\"保多少种病\"。\n\n---\n\n具体投保和理赔，以保险合同原文及保险公司审核为准。","opinion":"# 一个锻炼孩子前额叶的最强方式：复述\n\n晚上好啊~\n\n今天想聊一个养娃方法：**「复述」**。\n\n它看起来简单，但作用被严重低估了。\n\n复述，不只是\"把听到的再说一遍\"。\n\n孩子在复述时，大脑要做三件事：\n\n1. 对信息进行重组\n2. 有利于形成稳固的长期记忆\n3. 锻炼听觉注意力\n\n换句话说，复述是**最高效的主动学习**。\n\n>>> 反复阅读带来的是熟悉感，复述带来的才是真记忆\n\nRoediger 和 Karpicke 在 2006 年进行过一项经典研究。他们发现，反复阅读虽然能提升熟悉感，但**提取练习**（也就是让孩子回忆和复述）对长期记忆的促进作用更强。\n\n!! 提取练习的效果远高于反复阅读——这个结论已经被大量心理学实验反复验证。\n\n怎么引导孩子复述？\n\n> [!CARD] 五指复述法\n> 大拇指：人物是谁？\n> ↓\n> 食指：发生在哪里？\n> ↓\n> 中指：遇到了什么问题？\n> ↓\n> 无名指：中间发生了什么？\n> ↓\n> 小指：结局是什么？\n\n不需要完美，**开始复述本身就值回票价**。\n\n---\n\n写在最后\n\n教育不是灌输，而是点燃。\n\n如果觉得有用，可以「点赞」+「在看」，让更多人看到。"};
+const themes={};THEMES.forEach(t=>themes[t.id]=t);
+const layouts={};LAYOUTS.forEach(l=>layouts[l.id]=l);
+const presets={};PRESETS.forEach(p=>presets[p.name]={themeId:p.themeId,layoutId:p.layoutId});
+const STYLE_PRESETS={event:'活动发布风',knowledge:'知识科普风',opinion:'观点分享风'};
+
+// ===== 工具函数 =====
+function escapeHtml(s){if(!s)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function replaceVars(str,colors){if(typeof str!=='string')return str;let s=str;for(const[k,v]of Object.entries(colors))s=s.replace(new RegExp('\{\{'+k+'\}\}','g'),v||'');return s}
+function resolveLayoutObj(layoutObj,colors){if(!layoutObj||!colors)return layoutObj;const out={};for(const[k,v]of Object.entries(layoutObj)){if(v&&typeof v==='object'&&!Array.isArray(v))out[k]=resolveLayoutObj(v,colors);else out[k]=replaceVars(v,colors)}return out}
+function getResolvedTheme(themeId,layoutId){const theme=themes[themeId]||themes['sakura-soft'];if(!layoutId||layoutId==='default')return theme;const layout=layouts[layoutId];if(!layout)return theme;const resolved=resolveLayoutObj(layout,theme.colors);return Object.assign({},theme,resolved)}
+function getImageStyle(T,id){const k=['default','rounded','shadow','border'].includes(id)?id:'default';return T.image&&T.image[k]?T.image[k]:(T.image&&T.image.default)||'max-width:100%;height:auto;display:block;margin:14px auto'}
+function postProcessArrowChains(html,T){return html.replace(/<p[^>]*>(\s*↓\s*)<\/p>/g,'<p style="'+T.p+';text-align:center;font-size:28px;color:'+T.colors.accent+';margin:4px 0">↓</p>')}
+
+function renderDivider(themeId){
+  const colors={
+    'event-warm':'#FF6B35',
+    'fish-clean':'#08979c',
+    'opinion-cozy':'#c87941',
+    'default':'#999'
+  };
+  const icons={
+    'event-warm':'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+    'fish-clean':'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20"/><path d="M2 16c4-2 6-6 10-6s6 4 10 6"/><path d="M2 8c4 2 6 6 10 6s6-4 10-6"/></svg>',
+    'opinion-cozy':'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>',
+    'default':'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg>'
+  };
+  const color=colors[themeId]||colors.default;
+  const icon=icons[themeId]||icons.default;
+  return '<div style="text-align:center;margin:36px 0 32px;position:relative"><span style="display:inline-flex;align-items:center;gap:14px;color:'+color+';opacity:.9;background:#fff;padding:0 16px;position:relative;z-index:1">'+
+    '<svg width="48" height="1" viewBox="0 0 48 1" preserveAspectRatio="none" style="flex-shrink:0"><line x1="0" y1="0.5" x2="48" y2="0.5" stroke="'+color+'" stroke-width="1" opacity=".35"/></svg>'+
+    icon+
+    '<svg width="48" height="1" viewBox="0 0 48 1" preserveAspectRatio="none" style="flex-shrink:0"><line x1="0" y1="0.5" x2="48" y2="0.5" stroke="'+color+'" stroke-width="1" opacity=".35"/></svg>'+
+    '</span><div style="position:absolute;top:50%;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,'+color+'30,'+color+'30,transparent)"></div></div>';
+}
+
+// ===== Markdown 解析器 =====
+function parseMarkdown(text,T,imgStyleId,themeId){
+  const accentColors={event:'#FF6B35','event-warm':'#FF6B35',knowledge:'#08979c','fish-clean':'#08979c',opinion:'#c87941','opinion-cozy':'#c87941'};
+  const accent=accentColors[themeId]||'#999';
+  const imgStyle=getImageStyle(T,imgStyleId);
+  const lines=text.split('\n');
+  let html='',inBq=false,inList=false,listType='',nest=0;
+  function closeList(){const t=listType==='ol'?'ol':'ul';while(nest>0){html+='</'+t+'></li>';nest--}if(inList){html+=listType==='ul'?'<\/ul>':'<\/ol>';inList=false}}
+  function inline(s){
+    return s
+      .replace(/\*\*(.+?)\*\*/g,(_,x)=>'<strong style="'+T.strong+'">'+escapeHtml(x)+'</strong>')
+      .replace(/__(.+?)__/g,(_,x)=>'<strong style="'+T.strong+'">'+escapeHtml(x)+'</strong>')
+      .replace(/\*(.+?)\*/g,(_,x)=>'<em>'+escapeHtml(x)+'</em>')
+      .replace(/~~(.+?)~~/g,(_,x)=>'<s>'+escapeHtml(x)+'</s>')
+      .replace(/==(.+?)==/g,(_,x)=>'<mark>'+escapeHtml(x)+'</mark>')
+      .replace(/`(.+?)`/g,(_,x)=>'<code style="background:#f5f5f5;padding:2px 6px;border-radius:4px;font-size:14px">'+escapeHtml(x)+'</code>')
+      .replace(/!\[([^\]]*)\]\(([^)]+)\)/g,(_,alt,src)=>'<img src="'+escapeHtml(src.trim().split(/\s+/)[0])+'" alt="'+escapeHtml(alt)+'" style="'+imgStyle+'">')
+      .replace(/\[([^\]]*)\]\(([^)]+)\)/g,(_,txt,href)=>'<a href="'+escapeHtml(href.trim().split(/\s+/)[0])+'" style="color:#1890ff;text-decoration:underline" target="_blank" rel="noopener">'+escapeHtml(txt)+'</a>')
+  }
+  for(let i=0;i<lines.length;i++){
+    let line=lines[i];
+    if(/^\s*\[([^\]]+)\]:\s*\S+/.test(line))continue;
+    if(line==='---'||line==='***'||/^___+$/.test(line.trim())){if(inBq){html+='</blockquote>';inBq=false}closeList();let j=i+1;while(j<lines.length){const t=lines[j].trim();if(t===''||t==='---'||t==='***'||/^___+$/.test(t)) j++;else break;}html+=renderDivider(themeId);i=j-1;continue}
+    if(line.trim().startsWith('```')){if(inBq){html+='</blockquote>';inBq=false}closeList();const lang=(line.trim().match(/^```(\w*)/)||[])[1]||'';const cl=[];let j=i+1;while(j<lines.length&&lines[j].trim()!=='```'){cl.push(lines[j]);j++}html+='<pre style="margin:16px 0;padding:14px 18px;background:#1e1e2e;border-radius:8px;overflow:auto;font-family:Consolas,Monaco,monospace;font-size:14px;line-height:1.5;border:1px solid #333;white-space:pre-wrap;word-break:break-word;color:#cdd6f4">'+(lang?'<div style="font-size:12px;color:#888;margin-bottom:8px">'+escapeHtml(lang)+'</div>':'')+'<code style="background:transparent;padding:0;font-size:inherit">'+escapeHtml(cl.join('\n'))+'</code></pre>';i=j;continue}
+    const cardM=line.match(/^>\s*\[!(CARD|卡片)\]\s*(.*)$/i);
+    if(cardM){if(inBq){html+='</blockquote>';inBq=false}closeList();
+      const cardTitle=escapeHtml(cardM[2]||'');
+      const cardLines=[];let j=i+1;while(j<lines.length&&/^>\s?/.test(lines[j])){cardLines.push(lines[j].replace(/^>\s?/,''));j++}i=j-1;
+      let bodyHtml='';
+      cardLines.filter(l=>l.trim()!=='').forEach(l=>{
+        if(l.trim()==='↓'){bodyHtml+='<div style="text-align:center;margin:6px 0;color:'+accent+';font-size:22px;line-height:1;font-weight:bold">↓</div>';}
+        else{bodyHtml+='<p style="margin:9px 0;line-height:1.85;color:#2d2a26;font-size:15px">'+inline(escapeHtml(l))+'</p>';}
+      });
+      const titleHtml=cardTitle?'<span style="font-size:17px;font-weight:700;color:#3d3833;letter-spacing:.3px">'+cardTitle+'</span>':'';
+      html+='<div style="margin:24px 0;border-radius:14px;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,0.08);border:1px solid rgba(0,0,0,0.04)"><div style="height:4px;background:linear-gradient(90deg,'+accent+','+accent+'88)"></div><div style="padding:18px 22px;background:#fff"><div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><span style="font-size:28px;line-height:1">💡</span>'+titleHtml+'</div>'+bodyHtml+'</div></div>';
+      continue}
+    const alertM=line.match(/^>\s*\[!(TIP|NOTE|IMPORTANT|WARNING|CAUTION)\]\s*$/i);
+    if(alertM){if(inBq){html+='</blockquote>';inBq=false}closeList();const kind=alertM[1].toUpperCase();const labels={TIP:'建议',NOTE:'提醒',IMPORTANT:'重要',WARNING:'警告',CAUTION:'注意'};const emojis={TIP:'\u2728',NOTE:'\ud83d\udccc',IMPORTANT:'\u2b50',WARNING:'\u26a0\ufe0f',CAUTION:'\ud83d\udd34'};const borderColors={TIP:'#10b981',NOTE:'#3b82f6',IMPORTANT:'#8b5cf6',WARNING:'#f59e0b',CAUTION:'#ef4444'};const bgColors={TIP:'#ecfdf5',NOTE:'#eff6ff',IMPORTANT:'#f5f3ff',WARNING:'#fffbeb',CAUTION:'#fef2f2'};const textColors={TIP:'#065f46',NOTE:'#1e40af',IMPORTANT:'#5b21b6',WARNING:'#92400e',CAUTION:'#991b1b'};const bodyLines=[];let j=i+1;while(j<lines.length&&/^>\s?/.test(lines[j])){bodyLines.push(lines[j].replace(/^>\s?/,''));j++}i=j-1;const body=bodyLines.filter(l=>l.trim()).map(l=>inline(escapeHtml(l))).join('<br>');const bodyHtml=body?'<p style="margin:0;padding:4px 0 0 0;line-height:1.6">'+body+'</p>':'';html+='<table style="width:100%;border-collapse:collapse;border:none"><tr><td style="margin:16px 0;padding:12px 16px;border-radius:8px;border-left:4px solid '+borderColors[kind]+';background:'+bgColors[kind]+';color:'+textColors[kind]+'"><span style="margin-right:6px">'+emojis[kind]+'</span><strong style="font-weight:600">'+labels[kind]+'</strong>'+bodyHtml+'</td></tr></table>';continue}
+    const bqM=line.match(/^(>+)\s?(.*)$/);
+    if(bqM){if(!inBq){html+='<blockquote style="'+T.blockquote+'">';inBq=true}html+=inline(escapeHtml(bqM[2]||''))+'<br>';continue}
+    if(inBq){html+='</blockquote>';inBq=false}
+    if(line.startsWith('# ')){closeList();html+='<h1 style="'+T.h1+'"><span style="'+T.h1Content+'">'+inline(escapeHtml(line.slice(2)))+'</span></h1>';continue}
+    if(line.startsWith('## ')){closeList();html+='<h2 style="'+T.h2+'"><span style="'+T.h2Content+'">'+inline(escapeHtml(line.slice(3)))+'</span></h2>';continue}
+    if(line.startsWith('### ')){closeList();html+='<h3 style="'+T.h3+'"><span style="'+T.h3Content+'">'+inline(escapeHtml(line.slice(4)))+'</span></h3>';continue}
+    if(line.startsWith('#### ')){closeList();html+='<h4 style="'+T.h3+';font-size:16px">'+inline(escapeHtml(line.slice(5)))+'</h4>';continue}
+    if(/^\|.+\|$/.test(line.trim())&&line.includes('|')){
+      const rows=[];let j=i;while(j<lines.length&&/^\|.+\|$/.test(lines[j].trim())){const cells=lines[j].split('|').map(c=>c.trim()).filter((_,idx,arr)=>idx>0&&idx<arr.length-1);if(cells.length)rows.push(cells);j++}i=j-1;closeList();
+      if(rows.length>=1){const sepIdx=rows.findIndex(r=>r.every(c=>/^[-:]+$/.test(c)));const hdr=sepIdx>=0?rows[0]:null;const body2=sepIdx>=0?rows.slice(sepIdx+1).filter(r=>!r.every(c=>/^[-:]+$/.test(c))):rows;
+      html+='<table style="'+T.table.wrap+'">';if(hdr&&hdr.length){html+='<thead><tr>';hdr.forEach(c=>html+='<th style="'+T.table.th+'">'+inline(escapeHtml(c))+'</th>');html+='</tr></thead>'}html+='<tbody>';body2.forEach(r=>{html+='<tr>';r.forEach(c=>html+='<td style="'+T.table.td+'">'+inline(escapeHtml(c))+'</td>');html+='</tr>'});html+='</tbody></table>'}continue}
+    const ulM=line.match(/^(\s*)[-*+]\s+(.*)$/);
+    if(ulM){const ind=ulM[1].replace(/\t/g,'  ').length;const lvl=Math.floor(ind/2);const content=ulM[2];if(!inList||listType!=='ul'){if(inList){while(nest>0){html+='</'+(listType==='ol'?'ol':'ul')+'></li>';nest--}html+=listType==='ol'?'<\/ol>':'<\/ul>'}html+='<ul style="padding-left:24px;margin:16px 0">';inList=true;listType='ul'}while(nest>lvl){html+='</ul></li>';nest--}for(let d=nest;d<lvl;d++){html+='<ul style="padding-left:24px;margin:8px 0">';nest++}html+='<li style="margin:8px 0;">'+inline(escapeHtml(content))+'</li>';continue}
+    const olM=line.match(/^(\s*)(\d+)\.\s+(.*)$/);
+    if(olM){const ind=olM[1].replace(/\t/g,'  ').length;const lvl=Math.floor(ind/2);const num=parseInt(olM[2],10);const content=olM[3];if(!inList||listType!=='ol'){if(inList){while(nest>0){html+='</'+(listType==='ol'?'ol':'ul')+'></li>';nest--}html+=listType==='ul'?'<\/ul>':'<\/ol>'}const sa=(num!==1)?' start="'+num+'"':'';html+='<ol style="padding-left:0;margin:16px 0;list-style:none;counter-reset:item '+(num-1)+'"'+sa+'>';inList=true;listType='ol'}while(nest>lvl){html+='</ol></li>';nest--}for(let d=nest;d<lvl;d++){html+='<ol style="padding-left:0;margin:8px 0;list-style:none">';nest++}html+='<li style="margin:10px 0;padding-left:36px;position:relative;counter-increment:item;line-height:1.7"><span style="position:absolute;left:0;top:2px;width:24px;height:24px;border-radius:50%;background:'+accent+';color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:24px">'+num+'</span>'+inline(escapeHtml(content))+'</li>';continue}
+    closeList();
+    // 高亮段落：!! 开头 → 带左侧彩色强调条的段落
+    if(line.startsWith('!! ')){const hl=inline(escapeHtml(line.slice(3)));html+='<p style="margin:16px 0;padding:12px 16px;border-left:4px solid '+accent+';background:rgba(0,0,0,0.02);line-height:1.85;font-size:15px;border-radius:0 6px 6px 0">'+hl+'</p>';continue}
+    // 引用金句：>>> 开头 → 居中大字号引用
+    if(line.startsWith('>>> ')){const pq=inline(escapeHtml(line.slice(4)));html+='<p style="margin:22px 0;padding:16px 0;text-align:center;font-size:18px;font-weight:600;color:'+accent+';line-height:1.7;letter-spacing:.8px">"'+pq+'"</p>';continue}
+    const imgM=line.match(/^!\[([^\]]*)\]\(([^)]+)\)\s*$/);
+    if(imgM){const a=imgM[1].trim().toLowerCase();if(a==='split'||a==='cover'||a==='divider'||a==='line'||a==='break'){html+=renderDivider(themeId);continue}const u=escapeHtml(imgM[2].trim().split(/\s+/)[0]);const alt=escapeHtml(imgM[1]);html+='<p style="'+T.p+'"><img src="'+u+'" alt="'+alt+'" style="'+imgStyle+'"></p>';continue}
+    if(line.trim()!=='')html+='<p style="'+T.p+'">'+inline(escapeHtml(line))+'</p>';
+  }
+  if(inBq)html+='</blockquote>';closeList();
+  return html;
+}
+
+function renderArticle(md,T){
+  let body=parseMarkdown(md,T,state.imgStyle,state.themeId);
+  body=postProcessArrowChains(body,T);
+  return '<section data-tool="InkFlow" style="'+T.section+'">\n'+body+'\n</section>';
+}
+
+// ===== 状态 =====
+const state={themeId:'event-warm',layoutId:'block',imgStyle:'default',style:'event',images:[]};
+
+// ===== DOM =====
+const $=id=>document.getElementById(id);
+const mdInput=$('md-input'),previewContent=$('preview-content'),charCount=$('char-count');
+const themeSelect=$('theme-select'),layoutSelect=$('layout-select'),imgStyleSelect=$('img-style');
+const styleCards=document.querySelectorAll('.style-card');
+
+// ===== 初始化下拉 =====
+THEMES.forEach(t=>{const o=document.createElement('option');o.value=t.id;o.text=t.name+' - '+t.desc;themeSelect.appendChild(o)});
+LAYOUTS.forEach(l=>{const o=document.createElement('option');o.value=l.id;o.text=l.name+' - '+l.desc;layoutSelect.appendChild(o)});
+
+// ===== 渲染预览 =====
+function updatePreview(){
+  const T=getResolvedTheme(state.themeId,state.layoutId);
+  const md=mdInput.value;
+  const html=renderArticle(md,T);
+  previewContent.innerHTML=html;
+  charCount.textContent=md.replace(/\s/g,'').length+' 字';
+  localStorage.setItem('wechat-editor-md',md);
+  localStorage.setItem('wechat-editor-state',JSON.stringify(state));
+}
+
+// 防抖
+let timer;
+mdInput.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(updatePreview,300)});
+
+// ===== 风格卡片 =====
+function applyStyle(styleKey){
+  state.style=styleKey;
+  const presetName=STYLE_PRESETS[styleKey];
+  const p=presets[presetName];
+  if(p){state.themeId=p.themeId;state.layoutId=p.layoutId;themeSelect.value=p.themeId;layoutSelect.value=p.layoutId;}
+  styleCards.forEach(c=>c.classList.toggle('active',c.dataset.style===styleKey));
+  updatePreview();
+}
+styleCards.forEach(card=>{card.addEventListener('click',()=>{applyStyle(card.dataset.style);showToast('已切换到「'+card.querySelector('.name').textContent+'」');})});
+
+// 主题/版式/图片样式切换
+themeSelect.addEventListener('change',e=>{state.themeId=e.target.value;updatePreview()});
+layoutSelect.addEventListener('change',e=>{state.layoutId=e.target.value;updatePreview()});
+imgStyleSelect.addEventListener('change',e=>{state.imgStyle=e.target.value;updatePreview()});
+
+// ===== 图片上传 =====
+function fileToBase64(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)})}
+function addImage(dataUrl,name){
+  state.images.push({src:dataUrl,name:name||'图片'+(state.images.length+1)});
+  renderThumbs();
+}
+function renderThumbs(){
+  const c=$('img-thumbs');
+  if(state.images.length===0){c.innerHTML='<span style="font-size:12px;color:#bbb;line-height:46px">上传后点击缩略图插入到光标位置，也可拖拽图片到编辑器</span>';return}
+  c.innerHTML='';
+  state.images.forEach((img,idx)=>{
+    const d=document.createElement('div');d.className='thumb';
+    d.innerHTML='<img src="'+img.src+'"><div class="del" data-idx="'+idx+'">\u00d7</div>';
+    d.addEventListener('click',e=>{if(e.target.classList.contains('del')){state.images.splice(idx,1);renderThumbs();return}insertImage(img)});
+    c.appendChild(d);
+  });
+}
+function insertImage(img){
+  const alt=img.name||'';
+  const md='!['+alt+']('+img.src+')';
+  const pos=mdInput.selectionStart;
+  const before=mdInput.value.substring(0,pos);
+  const after=mdInput.value.substring(mdInput.selectionEnd);
+  const newCursor=pos+md.length;
+  const prefix=(pos>0&&before[pos-1]!=='\n')?'\n':'';
+  const suffix=(after.length>0&&after[0]!=='\n')?'\n':'';
+  mdInput.value=before+prefix+md+suffix+after;
+  mdInput.focus();
+  mdInput.setSelectionRange(newCursor,newCursor);
+  updatePreview();
+  showToast('图片已插入到光标位置');
+}
+$('img-file').addEventListener('change',async e=>{
+  const files=Array.from(e.target.files);
+  for(const f of files){const b64=await fileToBase64(f);addImage(b64,f.name)}
+  e.target.value='';
+  showToast('已上传 '+files.length+' 张图片');
+});
+
+// 拖拽上传
+const dragOverlay=$('drag-overlay');
+let dragCounter=0;
+mdInput.addEventListener('dragenter',e=>{e.preventDefault();dragCounter++;dragOverlay.classList.add('active')});
+mdInput.addEventListener('dragleave',e=>{e.preventDefault();dragCounter--;if(dragCounter<=0)dragOverlay.classList.remove('active')});
+mdInput.addEventListener('dragover',e=>e.preventDefault());
+mdInput.addEventListener('drop',async e=>{
+  e.preventDefault();dragCounter=0;dragOverlay.classList.remove('active');
+  const files=Array.from(e.dataTransfer.files).filter(f=>f.type.startsWith('image/'));
+  for(const f of files){const b64=await fileToBase64(f);addImage(b64,f.name);insertImage({src:b64,name:f.name})}
+  if(files.length)showToast('已插入 '+files.length+' 张图片');
+});
+
+// ===== 复制 =====
+$('copy-btn').addEventListener('click',()=>{
+  const T=getResolvedTheme(state.themeId,state.layoutId);
+  const html=renderArticle(mdInput.value,T);
+  const blob=new Blob([html],{type:'text/html'});
+  const textBlob=new Blob([mdInput.value],{type:'text/plain'});
+  if(navigator.clipboard&&navigator.clipboard.write){
+    const item=new ClipboardItem({'text/html':blob,'text/plain':textBlob});
+    navigator.clipboard.write([item]).then(()=>showToast('已复制！去公众号编辑器粘贴即可')).catch(()=>fallbackCopy(html));
+  }else{fallbackCopy(html)}
+});
+function fallbackCopy(html){
+  const ta=document.createElement('textarea');ta.value=html;document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');showToast('已复制（兼容模式）！去公众号编辑器粘贴即可')}catch(e){showToast('复制失败，请手动复制')}
+  document.body.removeChild(ta);
+}
+
+// ===== 智能美化引擎 =====
+function autoEnhance(opts={}){
+  const text=mdInput.value;
+  const lines=text.split('\n');
+  const result=[];
+  const HIGHLIGHT=/关键|重点|核心|注意|重要|必须|切记|数据表明|研究发现|事实上|真正|根本|本质|风险|误区|真相|结论|建议|提醒|千万别|不要忽视|直接影响|决定性|核心就/;
+  const OPINION=/其实|说白了|真正的|说到底|最|事实|我认为|我觉得|你会发现|很多人|本质上|记住|不要|而是|真正|不过是|无非|最该/;
+  const STEP=/^(\d+)[\.\、\s]|^第[一二三四五六七八九十\d]+[步条项]|^[一二三四五六七八九十]、|^Step\s*\d|^→|^↓/;
+  const TITLE_LIKE=/^[^。，；：？！\.\,;:\?!]{5,20}$/;
+  const DESC_COLON=/^([^：:]{2,10})[:：](.+)$/;
+
+  function inlineBold(s){
+    let t=s;
+    t=t.replace(/(^|[^*\d])(\d+(?:\.\d+)?(?:%|％|倍|万元|亿元|元|万|亿|年|月|日|岁|人|次|款|个|条)?)(?![*\d])/g,'$1**$2**');
+    if(/[？?]/.test(t)) t=t.replace(/(^|[^*])([^。，；：？！]+[？?])(?![*])/g,'$1**$2**');
+    return t;
+  }
+
+  let sectionContent=0;
+  let lastHeading=false;
+
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i];
+    const trimmed=line.trim();
+
+    if(trimmed===''){
+      result.push(line);
+      lastHeading=false;
+      continue;
+    }
+
+    // 保留其他已有特殊格式
+    if(/^[#>\-!]/.test(trimmed) || /^[-*+]\s/.test(trimmed) || trimmed.startsWith('---') || trimmed.startsWith('```')){
+      result.push(line);
+      if(/^#{1,3}\s/.test(trimmed)){lastHeading=true; sectionContent=0;}
+      else {lastHeading=false; sectionContent++;}
+      continue;
+    }
+
+    // 连续步骤/定义块 → 卡片
+    if((STEP.test(trimmed) || DESC_COLON.test(trimmed)) && !/^>/.test(trimmed)){
+      const blockLines=[];
+      let title='';
+      let j=i;
+      // 向前跳过空行找标题
+      let prevIdx=result.length-1;
+      while(prevIdx>=0 && result[prevIdx].trim()==='') prevIdx--;
+      if(prevIdx>=0 && /^#{1,3}\s/.test(result[prevIdx].trim())){
+        title=result[prevIdx].replace(/^#{1,3}\s+/,'');
+        result.splice(prevIdx);
+      }
+      while(j<lines.length){
+        const tj=lines[j].trim();
+        if(tj===''){
+          // 跳过步骤项之间的单个空行
+          let k=j+1;
+          while(k<lines.length && lines[k].trim()==='') k++;
+          if(k<lines.length && (STEP.test(lines[k].trim()) || DESC_COLON.test(lines[k].trim())) && !/^>/.test(lines[k].trim())){
+            j=k;
+            continue;
+          }
+          break;
+        }
+        // 遇到引用、代码、分隔线、标题等立即停止
+        if(/^>|^```|^---|^\*\*\*|^___|^#/.test(tj)) break;
+        if(STEP.test(tj) || DESC_COLON.test(tj) || tj==='↓' || tj==='→'){
+          blockLines.push(tj); j++;
+          // 吸纳紧跟的一行简短说明
+          if(j<lines.length){
+            const next=lines[j].trim();
+            if(next!=='' && !STEP.test(next) && !DESC_COLON.test(next) && !/^#{1,3}\s/.test(next) && !/^>/.test(next) && next.length<60 && next.endsWith('。')){
+              blockLines.push('  '+next); j++;
+            }
+          }
+        }
+        else if(j>i && /^[^。，；：？！]{2,12}[:：]/.test(tj)){blockLines.push(tj); j++;}
+        else break;
+      }
+      if(blockLines.length>=3){
+        result.push('');
+        result.push('> [!CARD] '+(title||'核心要点'));
+        for(const bl of blockLines){
+          if(bl==='↓' || bl==='→') result.push('> ↓');
+          else if(bl.startsWith('  ')) result.push('> '+inlineBold(bl.trim()));
+          else result.push('> '+bl);
+        }
+        result.push('');
+        sectionContent=0; lastHeading=false;
+        i=j-1;
+        continue;
+      }
+      else {
+        // 恢复可能被误删的标题
+        if(title) result.push('## '+title);
+        if(STEP.test(trimmed)){
+          result.push(line);
+          sectionContent++;
+          lastHeading=false;
+          continue;
+        }
+        // 非步骤的"名词：内容"格式不满足卡片，继续后续高亮/加粗处理
+      }
+    }
+
+    // 短句自动提升为标题
+    if(TITLE_LIKE.test(trimmed) && sectionContent>2 && !lastHeading && trimmed.length>=5){
+      result.push('## '+trimmed);
+      sectionContent=0; lastHeading=true;
+      continue;
+    }
+
+    // 自动加粗：数字、百分比、金额、问句
+    let processed=inlineBold(trimmed);
+
+    // 高亮关键词句
+    if(HIGHLIGHT.test(processed) && processed.length>12 && processed.length<120){
+      result.push('!! '+processed);
+      sectionContent+=2; lastHeading=false;
+      continue;
+    }
+
+    // 金句：短观点句
+    if(processed.length>=12 && processed.length<=60 && OPINION.test(processed) && /[。！]$/.test(processed)){
+      result.push('>>> '+processed);
+      sectionContent+=2; lastHeading=false;
+      continue;
+    }
+
+    result.push(processed);
+    sectionContent++;
+    lastHeading=false;
+  }
+
+  // 合并连续分隔线，并删除首尾多余的分隔线
+  function isHr(s){return /^\s*([-*_])\1{2,}\s*$/.test(s);}
+  const deduped=[];
+  let inHr=false;
+  for(const r of result){
+    if(isHr(r)){
+      if(!inHr){deduped.push(r); inHr=true;}
+    }else if(r.trim()===''){
+      deduped.push(r);
+    }else{
+      deduped.push(r);
+      inHr=false;
+    }
+  }
+  while(deduped.length>0 && (isHr(deduped[0]) || deduped[0].trim()==='')) deduped.shift();
+  while(deduped.length>0 && (isHr(deduped[deduped.length-1]) || deduped[deduped.length-1].trim()==='')) deduped.pop();
+
+  mdInput.value=deduped.join('\n');
+  updatePreview();
+  if(opts.scrollToPreview){
+    setTimeout(()=>{document.querySelector('.preview-scroll').scrollIntoView({behavior:'smooth',block:'start'});},100);
+  }
+  showToast(opts.scrollToPreview?'🎨 已排版预览，请查看右侧效果':'✨ 已自动美化！卡片/高亮/金句/分隔线已添加');
+}
+
+// ===== 其他按钮 =====
+$('auto-enhance-btn').addEventListener('click',()=>autoEnhance({scrollToPreview:false}));
+$('preview-btn').addEventListener('click',()=>autoEnhance({scrollToPreview:true}));
+$('sample-btn').addEventListener('click',()=>{
+  mdInput.value=STYLE_SAMPLES[state.style]||STYLE_SAMPLES.event;
+  updatePreview();
+  showToast('已填入当前风格示例');
+});
+$('clear-btn').addEventListener('click',()=>{if(confirm('确定清空所有内容？')){mdInput.value='';updatePreview()}});
+$('export-btn').addEventListener('click',()=>{
+  const T=getResolvedTheme(state.themeId,state.layoutId);
+  const html=renderArticle(mdInput.value,T);
+  const full='<!DOCTYPE html>\n<html><head><meta charset="UTF-8"></head><body>'+html+'</body></html>';
+  const blob=new Blob([full],{type:'text/html'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='article.html';a.click();
+  showToast('已导出 HTML 文件');
+});
+
+// ===== Toast =====
+function showToast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500)}
+
+// ===== 恢复保存的状态 =====
+const savedMd=localStorage.getItem('wechat-editor-md');
+const savedState=localStorage.getItem('wechat-editor-state');
+if(savedState){try{const s=JSON.parse(savedState);if(s.themeId)state.themeId=s.themeId;if(s.layoutId)state.layoutId=s.layoutId;if(s.imgStyle)state.imgStyle=s.imgStyle;if(s.style)state.style=s.style;themeSelect.value=state.themeId;layoutSelect.value=state.layoutId;imgStyleSelect.value=state.imgStyle;applyStyle(state.style)}catch(e){applyStyle('event')}}
+mdInput.value=savedMd||STYLE_SAMPLES[state.style]||STYLE_SAMPLES.event;
+
+// 首次渲染
+updatePreview();
+</script>
+</body>
+</html>
